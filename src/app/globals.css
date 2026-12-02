@@ -131,6 +131,19 @@
 
   /* ── 애니메이션 ─────────────────────── */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 알림 배너가 위에서 내려오며 나타남 (POC notiIn) */
+  --animate-noti-in: noti-in 0.6s 0.7s var(--ease-standard) both;
+
+  @keyframes noti-in {
+    from {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
   /* ── 레이아웃 ───────────────────────── */
   --container-app: 520px;
