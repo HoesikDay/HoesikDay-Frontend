@@ -1,26 +1,161 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * 회식날 디자인 토큰 (Figma 회식날 > Design 페이지의 Paint/Text Style 기준)
+ * Tailwind 기본 색상·모서리 값은 지우고 디자인 시스템 값만 남긴다.
+ */
+@theme {
+  /* ── 색상 ───────────────────────────── */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Brand */
+  --color-primary: #7a5af9;
+  --color-primary-dark: #5b3ae0;
+  --color-primary-100: #d7d0f5;
+  --color-primary-50: #f1edff;
+  --color-primary-25: #f8f6ff;
+
+  /* Gray */
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f6;
+  --color-gray-200: #e5e8eb;
+  --color-gray-300: #d1d6db;
+  --color-gray-400: #b0b8c1;
+  --color-gray-500: #8b95a1;
+  --color-gray-600: #6b7684;
+  --color-gray-700: #4e5968;
+  --color-gray-800: #333d4b;
+  --color-gray-900: #191f28;
+
+  /* Surface · Tag */
+  --color-surface-box: #f4f5f7;
+  --color-surface-tag: #f2f3f5;
+  --color-tag: #5f6368;
+  --color-tag-strong: #3c4043;
+  --color-tag-weak: #9aa0a6;
+
+  /* Status */
+  --color-red: #f04452;
+  --color-red-50: #ffeeee;
+  --color-red-light: #fff0f0; /* Status/Red Button BG */
+  --color-sunday: #e5484d;
+  --color-orange: #f57800;
+  --color-orange-text: #e8590c;
+  --color-orange-light: #ffc266;
+  --color-orange-50: #fff4e5;
+  --color-green: #03b26c;
+  --color-green-50: #e5f8ef;
+
+  /* Avatar */
+  --color-avatar-blue: #2d9cdb;
+  --color-avatar-pink: #e2558f;
+  --color-avatar-rose: #f2668b;
+
+  /* Transit (지하철·버스 노선) */
+  --color-line-1: #0052a4;
+  --color-line-2: #00a84d;
+  --color-line-3: #ef7c1c;
+  --color-line-4: #00a5de;
+  --color-line-5: #996cac;
+  --color-line-7: #747f00;
+  --color-line-8: #e6186c;
+  --color-line-9: #bdb092;
+  --color-line-shinbundang: #d4003b;
+  --color-line-suinbundang: #f5a200;
+  --color-line-gyeongui: #77c4a3;
+  --color-line-airport: #0090d2;
+  --color-bus-trunk: #3d5bab; /* 간선 */
+  --color-bus-branch: #5bb025; /* 지선 */
+  --color-bus-express: #e60012; /* 광역 */
+
+  /* Category (식당 종류 배경) */
+  --color-category-meat: #ffe9e3; /* 고기 */
+  --color-category-korean: #fff3d9; /* 한식 */
+  --color-category-chinese: #fde7e7; /* 중식 */
+  --color-category-japanese: #e6f0ff; /* 일식 */
+  --color-category-western: #efe9ff; /* 양식 */
+  --color-category-pub: #fff6d6; /* 호프 */
+  --color-category-seafood: #e2f6f3; /* 해산물 */
+
+  /* ── 글꼴 ───────────────────────────── */
+  --font-sans:
+    var(--font-pretendard), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Noto Sans KR", system-ui, sans-serif;
+
+  /* ── 타이포그래피 ───────────────────── */
+  /* 제목은 굵기까지 고정, 나머지는 크기만 정하고 font-bold / font-medium 등으로 굵기를 고른다. */
+  /* 제목1 26px / Bold — Display/26 Bold */
+  --text-title1: 26px;
+  --text-title1--line-height: 1.35;
+  --text-title1--font-weight: 700;
+  --text-title1--letter-spacing: -0.8px;
+  /* 제목2 20px / Bold — Title/20 Bold */
+  --text-title2: 20px;
+  --text-title2--line-height: 1.5;
+  --text-title2--font-weight: 700;
+  --text-title2--letter-spacing: -0.5px;
+  /* 강조 17px — Heading/17 (CTA 버튼, 상단 바) */
+  --text-heading: 17px;
+  --text-heading--line-height: 1.5;
+  /* 본문 16px — Body/16 */
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  /* 보조 15px — Body/15 */
+  --text-sub: 15px;
+  --text-sub--line-height: 1.5;
+  /* 라벨 14px — Label/14 */
+  --text-label: 14px;
+  --text-label--line-height: 1.5;
+  /* 캡션 13px — Label/13 */
+  --text-caption: 13px;
+  --text-caption--line-height: 1.5;
+  /* 작은 캡션 12px — Caption/12 */
+  --text-small: 12px;
+  --text-small--line-height: 1.5;
+
+  /* ── 모서리 ─────────────────────────── */
+  --radius-*: initial;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-sheet: 28px; /* 바텀시트 위쪽 모서리 */
+  --radius-pill: 99px;
+
+  /* ── 그림자 ─────────────────────────── */
+  --shadow-cta: 0 6px 16px rgb(122 90 249 / 0.28);
+
+  /* ── 애니메이션 ─────────────────────── */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ── 레이아웃 ───────────────────────── */
+  --container-app: 520px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html,
+  body {
+    background-color: var(--color-gray-100);
+    color: var(--color-gray-900);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: -0.2px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    letter-spacing: inherit;
+  }
 }
