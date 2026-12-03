@@ -1,15 +1,8 @@
+import type { Address } from "@/types/location";
 import type { MeetingType } from "@/types/meeting";
 
-/** 회사 주소 검색 결과 한 줄 */
-export interface CompanyAddress {
-  id: string;
-  /** 도로명 주소. 예) 서울 강남구 테헤란로 28 */
-  road: string;
-  /** 법정동. 예) 역삼동 */
-  dong: string;
-  /** 가까운 역까지 걸어서. 예) 역삼역 도보 9분 */
-  walk: string;
-}
+/** 회사 주소 (주소 검색 결과 한 줄) */
+export type CompanyAddress = Address;
 
 export type PlaceCategory =
   "고기/구이" | "한식" | "중식" | "일식/이자카야" | "양식" | "호프/펍" | "해산물" | "기타";

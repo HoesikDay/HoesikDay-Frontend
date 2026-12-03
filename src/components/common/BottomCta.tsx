@@ -37,3 +37,14 @@ export function BottomCtaBar({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/** 큰 버튼 아래 작은 글자 버튼 (예: 건너뛰고 참여하기, 정보 수정하기) */
+export function CtaSubButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className="mt-1 flex h-11 w-full items-center justify-center text-sub font-bold text-gray-500"
+      {...props}
+    />
+  );
+}

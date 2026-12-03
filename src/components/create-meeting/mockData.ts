@@ -1,16 +1,7 @@
-import type { CompanyAddress, Place, PlaceCategory } from "./types";
+import type { Place, PlaceCategory } from "./types";
 
-// TODO: 주소·가게·역 검색 API가 생기면 이 파일 대신 API를 부른다
-
-export const mockAddresses: CompanyAddress[] = [
-  { id: "a1", road: "서울 강남구 테헤란로 28", dong: "역삼동", walk: "역삼역 도보 9분" },
-  { id: "a2", road: "서울 강남구 테헤란로 80-14", dong: "역삼동", walk: "역삼역 도보 2분" },
-  { id: "a3", road: "서울 강남구 테헤란로 206", dong: "역삼동", walk: "역삼역 도보 7분" },
-  { id: "a4", road: "서울 강남구 테헤란로 156", dong: "삼성동", walk: "삼성역 도보 9분" },
-  { id: "a5", road: "서울 마포구 양화로 45", dong: "서교동", walk: "합정역 도보 3분" },
-  { id: "a6", road: "서울 마포구 양화로 156", dong: "동교동", walk: "홍대입구역 도보 2분" },
-  { id: "a7", road: "경기 성남시 분당구 정자일로 95", dong: "정자동", walk: "정자역 도보 5분" },
-];
+// TODO: 가게 검색 API가 생기면 이 파일 대신 API를 부른다
+// (주소·역 검색 목업은 src/lib/mockLocations.ts)
 
 export const mockPlaces: Place[] = [
   {
@@ -55,7 +46,8 @@ export const mockPlaces: Place[] = [
   },
 ];
 
-export const mockStations = [
+/** 가게 직접 입력의 "가까운 역" 목록 */
+export const placeStations = [
   "강남역",
   "역삼역",
   "선릉역",
@@ -78,9 +70,3 @@ export const placeCategories: PlaceCategory[] = [
   "해산물",
   "기타",
 ];
-
-/** 검색어가 들어 있는 항목만 (공백 무시) */
-export function matches(text: string, query: string) {
-  const keyword = query.replace(/\s/g, "");
-  return keyword.length > 0 && text.replace(/\s/g, "").includes(keyword);
-}

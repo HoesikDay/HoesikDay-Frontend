@@ -10,8 +10,9 @@ import HighlightText from "@/components/common/HighlightText";
 import SearchInput from "@/components/common/SearchInput";
 import SelectChip from "@/components/common/SelectChip";
 import TextInput, { Field } from "@/components/common/TextInput";
+import { matches } from "@/lib/mockLocations";
 
-import { matches, mockPlaces, mockStations, placeCategories } from "../mockData";
+import { mockPlaces, placeCategories, placeStations } from "../mockData";
 import type { Place, PlaceCategory } from "../types";
 
 /** 시트 안에서 보여주는 화면 */
@@ -80,7 +81,7 @@ export default function AddPlaceSheet({
             />
           </div>
           <ul className="mt-2">
-            {mockStations
+            {placeStations
               .filter((station) => !stationQuery.trim() || matches(station, stationQuery))
               .map((station) => (
                 <li key={station}>

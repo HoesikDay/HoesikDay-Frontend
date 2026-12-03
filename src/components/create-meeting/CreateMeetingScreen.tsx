@@ -1,16 +1,19 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { CtaButton } from "@/components/common/BottomCta";
+import StepLayout from "@/components/common/StepLayout";
+import { saveCreatedMeeting } from "@/components/join/joinMeeting";
+import { useIsClient } from "@/hooks/useIsClient";
+import { useUrlStep } from "@/hooks/useUrlStep";
 import type { MeetingType } from "@/types/meeting";
 
 import { clearDraft, loadDraft, saveDraft } from "./draftStorage";
 import { toDateKey } from "./format";
 import AddPlaceSheet from "./sheets/AddPlaceSheet";
 import TimeWheelSheet from "./sheets/TimeWheelSheet";
-import StepLayout from "./StepLayout";
 import AddressStep from "./steps/AddressStep";
 import DateStep from "./steps/DateStep";
 import NameStep from "./steps/NameStep";
@@ -50,6 +53,13 @@ const initialDraft: MeetingDraft = {
 /** 0 종류 → 1 이름 → 2 회사 주소 → 3 장소 후보 → 4 날짜 후보 → 5 시간 */
 const LAST_STEP = 5;
 
+/** 상단 진행 바 (6칸) */
+const progressOf = (step: number) => ({
+  step,
+  total: LAST_STEP + 1,
+  label: "회식 만들기 진행",
+});
+
 /**
  * 앞 단계를 다 채워야 들어갈 수 있는 가장 먼 단계.
  * 예) 이름이 비어 있는데 주소에 ?step=4 로 들어오면 이름 단계(1)로 돌려보낸다
@@ -61,14 +71,6 @@ function furthestAllowedStep(pickedType: MeetingType | null, draft: MeetingDraft
   return LAST_STEP; // 장소·날짜는 건너뛸 수 있다
 }
 
-/** 주소의 ?step= 값을 0 ~ 5 숫자로. 없거나 이상하면 null */
-function parseStep(value: string | null) {
-  if (value === null || !/^\d$/.test(value)) return null;
-  return Math.min(Number(value), LAST_STEP);
-}
-
-const subscribeNothing = () => () => {};
-
 /**
  * 회식 만들기 (Figma 03-01 ~ 03-17, 03N-01 ~ 03N-04).
  *
@@ -77,12 +79,8 @@ const subscribeNothing = () => () => {};
  * 서버와 첫 화면에서는 아무것도 그리지 않고 브라우저에서만 본 화면을 그린다
  */
 export default function CreateMeetingScreen() {
-  const isBrowser = useSyncExternalStore(
-    subscribeNothing,
-    () => true, // 브라우저
-    () => false, // 서버 + 브라우저의 첫 화면(hydration)
-  );
-  if (!isBrowser) return <main className="min-h-dvh bg-white" />;
+  const isClient = useIsClient();
+  if (!isClient) return <main className="min-h-dvh bg-white" />;
   return <CreateMeetingFlow />;
 }
 
@@ -94,12 +92,11 @@ export default function CreateMeetingScreen() {
 function CreateMeetingFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const stepParam = parseStep(searchParams.get("step"));
 
   // 처음 화면이 그려질 때 한 번만: 홈에서 새로 들어왔으면(?step 없음) 새로 시작,
   // 새로고침·뒤로가기로 돌아왔으면(?step 있음) 저장해 둔 값을 이어서 쓴다
   const [saved] = useState(() => {
-    if (stepParam === null) {
+    if (!searchParams.has("step")) {
       clearDraft();
       return null;
     }
@@ -109,6 +106,13 @@ function CreateMeetingFlow() {
   const [pickedType, setPickedType] = useState<MeetingType | null>(saved?.pickedType ?? null);
   const [draft, setDraft] = useState<MeetingDraft>(saved?.draft ?? initialDraft);
   const [sheet, setSheet] = useState<"place" | "time" | null>(null);
+
+  // 앞 단계를 안 채웠으면 들어갈 수 있는 단계까지만 보여준다
+  const { step, stepParam, goTo, goBack } = useUrlStep({
+    lastStep: LAST_STEP,
+    allowedStep: furthestAllowedStep(pickedType, draft),
+    exitHref: "/",
+  });
 
   // Next.js는 다른 페이지로 가도 이 화면을 지우지 않고 숨겨 뒀다가 다시 보여준다 (state도 그대로).
   // 그래서 홈에서 "새 회식 만들기"로 다시 들어오면(?step 없음) 여기서 직접 처음 상태로 되돌린다.
@@ -123,10 +127,6 @@ function CreateMeetingFlow() {
     }
   }
 
-  // 앞 단계를 안 채웠으면 들어갈 수 있는 단계까지만 보여준다
-  const allowedStep = furthestAllowedStep(pickedType, draft);
-  const step = Math.min(stepParam ?? 0, allowedStep);
-
   // 뒤로가기 등으로 단계가 바뀌면 열려 있던 시트는 닫는다
   // (useEffect 대신 그리는 중에 바로 바꾸는 React 권장 방식)
   const [sheetStep, setSheetStep] = useState(step);
@@ -134,15 +134,6 @@ function CreateMeetingFlow() {
     setSheetStep(step);
     setSheet(null);
   }
-
-  // 지금 이 화면에서 앞으로 몇 번 넘어왔는지. 뒤로 돌아갈 기록이 있는지 판단할 때 쓴다
-  const forwardCount = useRef(0);
-
-  // 주소를 실제 보여주는 단계에 맞춘다 (?step 없음 → ?step=0, 못 가는 단계 → 갈 수 있는 단계)
-  useEffect(() => {
-    if (stepParam === null) forwardCount.current = 0; // 새로 시작했으니 넘어온 기록도 0부터
-    if (stepParam !== step) router.replace(`?step=${step}`, { scroll: false });
-  }, [router, stepParam, step]);
 
   // 입력값이 바뀔 때마다 저장
   useEffect(() => {
@@ -152,26 +143,6 @@ function CreateMeetingFlow() {
   const copy = copyByType[draft.type];
   const update = (patch: Partial<MeetingDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
-
-  /** 다음 단계로: 브라우저 기록을 하나 쌓는다 (push). 화면 맨 위로 스크롤도 같이 된다 */
-  const goTo = (next: number) => {
-    forwardCount.current += 1;
-    router.push(`?step=${next}`);
-  };
-
-  /** 왼쪽 위 화살표 */
-  const goBack = () => {
-    if (step === 0) {
-      router.push("/");
-    } else if (forwardCount.current > 0) {
-      // 이 화면에서 넘어온 기록이 있으면 브라우저 뒤로가기와 똑같이
-      forwardCount.current -= 1;
-      router.back();
-    } else {
-      // 새로고침 직후처럼 기록을 모를 때는 이전 단계로 주소만 바꾼다
-      router.replace(`?step=${step - 1}`);
-    }
-  };
 
   const selectType = (type: MeetingType) => {
     // 종류를 바꾸면 종류마다 다른 기본값을 다시 채운다.
@@ -189,10 +160,17 @@ function CreateMeetingFlow() {
   };
 
   const submit = () => {
-    // TODO: 회식 생성 API가 생기면 draft를 보내고, 만들어진 회식 상세 화면으로 이동
+    if (!draft.address) return;
+    // TODO: 회식 생성 API가 생기면 draft를 보내고, 응답으로 받은 회식 id를 쓴다
+    const meetingId = saveCreatedMeeting({
+      name: draft.name.trim(),
+      type: draft.type,
+      office: draft.address,
+    });
     clearDraft();
+    // 다음은 방장 참여 정보 입력 (Figma 04).
     // replace: 다 만든 뒤 뒤로가기를 해도 만들기 화면으로 돌아오지 않게
-    router.replace("/");
+    router.replace(`/meetings/${meetingId}/join?role=host`);
   };
 
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -201,7 +179,7 @@ function CreateMeetingFlow() {
     <>
       {step === 0 && (
         <StepLayout
-          step={0}
+          progress={progressOf(0)}
           onBack={goBack}
           title="어떤 회식인가요?"
           description="만드는 순서는 같아요. 후보를 누가 올리는지만 달라요"
@@ -212,7 +190,7 @@ function CreateMeetingFlow() {
 
       {step === 1 && (
         <StepLayout
-          step={1}
+          progress={progressOf(1)}
           onBack={goBack}
           title={"모임 이름을\n정해주세요"}
           cta={
@@ -231,7 +209,7 @@ function CreateMeetingFlow() {
 
       {step === 2 && (
         <StepLayout
-          step={2}
+          progress={progressOf(2)}
           onBack={goBack}
           title={"회사 주소를\n알려주세요"}
           description="회사에서 회식 장소까지 걸리는 시간을 계산해요"
@@ -247,7 +225,7 @@ function CreateMeetingFlow() {
 
       {step === 3 && (
         <StepLayout
-          step={3}
+          progress={progressOf(3)}
           onBack={goBack}
           title={"생각해 둔 장소가\n있나요?"}
           description={copy.placeDescription}
@@ -271,7 +249,7 @@ function CreateMeetingFlow() {
 
       {step === 4 && (
         <StepLayout
-          step={4}
+          progress={progressOf(4)}
           onBack={goBack}
           title="언제 모이면 좋을까요?"
           description={copy.dateDescription}
@@ -291,7 +269,7 @@ function CreateMeetingFlow() {
 
       {step === 5 && (
         <StepLayout
-          step={5}
+          progress={progressOf(5)}
           onBack={goBack}
           title={"몇 시에 시작해서\n얼마나 있을까요?"}
           description="끝나는 시간으로 막차와 심야 택시비를 계산해요"

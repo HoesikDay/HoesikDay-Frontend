@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import userCircle from "@/assets/icons/user-circle.svg";
 import logo from "@/assets/images/logo-color.svg";
@@ -10,10 +11,9 @@ export default function HomeHeader() {
       <h1>
         <Image src={logo} alt="회식날" priority draggable={false} />
       </h1>
-      {/* TODO: 내 정보 화면이 생기면 연결 */}
-      <button type="button" aria-label="내 정보">
+      <Link href="/me" aria-label="내 정보">
         <Image src={userCircle} alt="" draggable={false} />
-      </button>
+      </Link>
     </header>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import BottomSheet from "@/components/common/BottomSheet";
+import DialogButtons from "@/components/common/DialogButtons";
 import WheelColumn, { WHEEL_ITEM_HEIGHT } from "@/components/common/WheelColumn";
 
 import { endTimeLabel } from "../format";
@@ -87,21 +88,8 @@ export default function TimeWheelSheet({
         />
       </div>
 
-      <div className="mt-5 flex shrink-0 gap-2.5">
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-14 flex-1 rounded-xl bg-gray-100 text-heading font-bold text-gray-800"
-        >
-          취소
-        </button>
-        <button
-          type="button"
-          onClick={() => onConfirm(picked)}
-          className="h-14 flex-1 rounded-xl bg-primary text-heading font-bold text-white"
-        >
-          확인
-        </button>
+      <div className="mt-5">
+        <DialogButtons onCancel={onClose} onConfirm={() => onConfirm(picked)} />
       </div>
     </BottomSheet>
   );
