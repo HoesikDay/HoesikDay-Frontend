@@ -131,8 +131,8 @@
 
   /* ── 애니메이션 ─────────────────────── */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* 알림 배너가 위에서 내려오며 나타남 (POC notiIn) */
-  --animate-noti-in: noti-in 0.6s 0.7s var(--ease-standard) both;
+  /* 알림 배너가 위에서 내려오며 나타남 (POC notiIn). 0.5초 기다렸다가 0.5초 동안 내려온다 */
+  --animate-noti-in: noti-in 0.5s 0.5s var(--ease-standard) both;
 
   @keyframes noti-in {
     from {
