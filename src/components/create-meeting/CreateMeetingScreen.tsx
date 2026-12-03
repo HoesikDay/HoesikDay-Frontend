@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CtaButton } from "@/components/common/BottomCta";
 import StepLayout from "@/components/common/StepLayout";
-import { saveCreatedMeeting } from "@/components/join/joinMeeting";
+import { saveCreatedRoom } from "@/components/room/roomStore";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useUrlStep } from "@/hooks/useUrlStep";
 import type { MeetingType } from "@/types/meeting";
@@ -162,11 +162,7 @@ function CreateMeetingFlow() {
   const submit = () => {
     if (!draft.address) return;
     // TODO: 회식 생성 API가 생기면 draft를 보내고, 응답으로 받은 회식 id를 쓴다
-    const meetingId = saveCreatedMeeting({
-      name: draft.name.trim(),
-      type: draft.type,
-      office: draft.address,
-    });
+    const meetingId = saveCreatedRoom({ ...draft, address: draft.address });
     clearDraft();
     // 다음은 방장 참여 정보 입력 (Figma 04).
     // replace: 다 만든 뒤 뒤로가기를 해도 만들기 화면으로 돌아오지 않게
