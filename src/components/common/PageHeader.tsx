@@ -10,10 +10,13 @@ import chevronLeft from "@/assets/icons/chevron-left.svg";
 export default function PageHeader({
   onBack,
   title,
+  action,
   children,
 }: {
   onBack: () => void;
   title?: string;
+  /** 오른쪽 아이콘 버튼 (예: 회식방의 설정 / 나가기) */
+  action?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -33,6 +36,7 @@ export default function PageHeader({
             {title}
           </p>
         )}
+        {action && <div className="ml-auto flex shrink-0 items-center">{action}</div>}
       </div>
       {children}
     </header>

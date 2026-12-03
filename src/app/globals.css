@@ -40,6 +40,7 @@
   --color-red: #f04452;
   --color-red-50: #ffeeee;
   --color-red-light: #fff0f0; /* Status/Red Button BG */
+  --color-red-text: #d22030; /* 빨간 안내 상자 글자 (필수 멤버가 안 돼요) */
   --color-sunday: #e5484d;
   --color-orange: #f57800;
   --color-orange-text: #e8590c;
@@ -100,6 +101,12 @@
   --text-title3: 22px;
   --text-title3--line-height: 1.4;
   --text-title3--font-weight: 700;
+  /* 큰 강조 19px — Heading/19 (추천 동네 이름, 확정된 장소) */
+  --text-lead: 19px;
+  --text-lead--line-height: 1.5;
+  /* 소제목 18px — Heading/18 (날짜·장소 후보 이름, 가는 길) */
+  --text-subtitle: 18px;
+  --text-subtitle--line-height: 1.5;
   /* 강조 17px — Heading/17 (CTA 버튼, 상단 바) */
   --text-heading: 17px;
   --text-heading--line-height: 1.5;
@@ -118,6 +125,9 @@
   /* 작은 캡션 12px — Caption/12 */
   --text-small: 12px;
   --text-small--line-height: 1.5;
+  /* 아주 작은 캡션 11px — Mockup/11 (장소 후보 이동 시간 이름표) */
+  --text-tiny: 11px;
+  --text-tiny--line-height: 1.5;
 
   /* ── 모서리 ─────────────────────────── */
   --radius-*: initial;

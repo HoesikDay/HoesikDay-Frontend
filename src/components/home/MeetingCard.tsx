@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import chevronRight from "@/assets/icons/chevron-right.svg";
 import MeetingTypeIcon from "@/components/common/MeetingTypeIcon";
@@ -12,9 +13,8 @@ export default function MeetingCard({ meeting }: { meeting: MeetingSummary }) {
   // 진행 중이면 아직 날짜가 없으니 "일정 조율 중"
   const subtitle = `${meeting.dateLabel ?? "일정 조율 중"} · ${meeting.place}`;
 
-  // TODO: 회식 상세 화면이 생기면 Link로 바꿔서 이동시키기
   return (
-    <div className="flex h-[69px] items-center bg-white px-6">
+    <Link href={`/meetings/${meeting.id}`} className="flex h-[69px] items-center bg-white px-6">
       <MeetingTypeIcon type={meeting.type} />
 
       <div className="ml-3.5 min-w-0 flex-1">
@@ -31,6 +31,6 @@ export default function MeetingCard({ meeting }: { meeting: MeetingSummary }) {
       <span className="ml-3.5 flex size-5 shrink-0 items-center justify-center">
         <Image src={chevronRight} alt="" draggable={false} />
       </span>
-    </div>
+    </Link>
   );
 }

@@ -78,7 +78,12 @@ export default function JoinSteps({
     : !draft.home
       ? indexOf("home")
       : lastStep;
-  const { step, stepParam, goTo, goBack } = useUrlStep({ lastStep, allowedStep, exitHref: "/" });
+  const { step, stepParam, goTo, goBack } = useUrlStep({
+    lastStep,
+    allowedStep,
+    // 첫 단계에서 뒤로 가면: 방장은 홈, 초대받은 사람은 보고 있던 회식방
+    exitHref: role === "host" ? "/" : `/meetings/${meeting.id}`,
+  });
 
   // 다른 화면에 갔다가 ?step 없이 새로 들어오면 처음 상태로 (회식 만들기와 같은 이유)
   const [prevStepParam, setPrevStepParam] = useState(stepParam);

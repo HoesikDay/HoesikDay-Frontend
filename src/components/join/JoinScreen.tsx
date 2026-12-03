@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import EditProfileScreen from "@/components/profile/EditProfileScreen";
 import { loadProfile, saveProfile } from "@/components/profile/profileStorage";
+import { RoomNotFound } from "@/components/room/RoomStatus";
+import { markRoomJoined } from "@/components/room/roomStore";
 import { useIsClient } from "@/hooks/useIsClient";
 import type { Profile } from "@/types/profile";
 
@@ -37,12 +39,17 @@ function JoinFlow({ meetingId }: { meetingId: string }) {
   const [meeting] = useState(() => findJoinMeeting(meetingId));
   const [savedProfile] = useState(loadProfile);
 
-  /** 참여 완료: 내 정보를 이 기기에 저장하고 이동 */
+  if (!meeting) return <RoomNotFound />;
+  const roomHref = `/meetings/${meeting.id}`;
+
+  /** 참여 완료: 내 정보를 이 기기에 저장하고 회식방으로 */
   const join = (profile: Profile) => {
     saveProfile(profile);
-    // TODO: 참여 API 연결 + 회식방 화면(05-09)이 생기면 그쪽으로 이동. 지금은 홈으로
+    // TODO: 참여 API 연결 (회사 선택도 함께 보낸다)
+    markRoomJoined(meeting.id);
+    // 방장은 초대 링크부터 보내도록 멤버 탭, 초대받은 사람은 장소 탭 (Figma 05-09)
     // replace: 참여를 마친 뒤 뒤로가기로 입력 화면에 돌아오지 않게
-    router.replace("/");
+    router.replace(role === "host" ? `${roomHref}?tab=member` : `${roomHref}?tab=place&joined=1`);
   };
 
   if (role === "guest" && savedProfile) {
@@ -63,7 +70,7 @@ function JoinFlow({ meetingId }: { meetingId: string }) {
         <RejoinScreen
           meeting={meeting}
           profile={savedProfile}
-          onBack={() => router.push("/")}
+          onBack={() => router.push(roomHref)}
           onJoin={() => join(savedProfile)}
           onEdit={() => router.push("?mode=edit")}
         />

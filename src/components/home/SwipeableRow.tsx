@@ -45,6 +45,8 @@ export default function SwipeableRow({
 }: SwipeableRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
+  // 방금 옆으로 밀었는지. 손을 뗄 때 생기는 클릭으로 카드(회식방 링크)가 열리지 않게
+  const draggedRef = useRef(false);
   const [dragOffset, setDragOffset] = useState<number | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
 
@@ -67,6 +69,7 @@ export default function SwipeableRow({
     if (isRemoving) return;
     const base = isOpen ? -ACTION_WIDTH : 0;
     dragRef.current = { x: event.clientX, y: event.clientY, base, lock: null, offset: base };
+    draggedRef.current = false;
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -79,6 +82,7 @@ export default function SwipeableRow({
       if (Math.abs(dx) < DIRECTION_LOCK_PX && Math.abs(dy) < DIRECTION_LOCK_PX) return;
       drag.lock = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
       if (drag.lock === "y") return;
+      draggedRef.current = true;
       // 손가락이 줄 밖으로 나가도 계속 이 줄이 이벤트를 받도록
       event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -142,6 +146,15 @@ export default function SwipeableRow({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onClickCapture={(event) => {
+          // 밀고 놓았거나 버튼이 열린 상태면 카드를 누른 게 아니다 (열린 상태는 누르면 닫기만)
+          if (draggedRef.current || isOpen) {
+            event.preventDefault();
+            event.stopPropagation();
+            draggedRef.current = false;
+            if (isOpen) onOpenChange(false);
+          }
+        }}
         // touch-pan-y: 세로 스크롤은 브라우저가, 가로 밀기는 우리가 처리
         className="relative touch-pan-y bg-white"
         style={{
