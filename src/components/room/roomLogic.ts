@@ -1,4 +1,9 @@
-import { endTimeLabel, format24h, formatDateChip } from "@/components/create-meeting/format";
+import {
+  durationOptions,
+  endTimeLabel,
+  format24h,
+  formatDateChip,
+} from "@/components/create-meeting/format";
 
 import type {
   AvatarColor,
@@ -145,12 +150,29 @@ export function orderedMembers(room: Room) {
   return [...room.members].sort((a, b) => rank(a) - rank(b));
 }
 
-/** 시각 문자열 계산: "00:10" - 21:30 → 160분 */
-export function minutesUntil(fromMinutes: number, clock: string) {
-  const [hour, minute] = clock.split(":").map(Number);
-  let target = hour * 60 + minute;
-  while (target <= fromMinutes) target += 24 * 60;
-  return target - fromMinutes;
+/* ── 시간·막차 ─────────────────────────── */
+
+/** 회식이 끝나는 시각. 자정을 넘기면 1440보다 커진다 (23:00 + 3시간 = 1560 = 다음 날 02:00) */
+export function endMinutes(room: Room) {
+  return (
+    room.startMinutes + durationOptions.find((option) => option.value === room.duration)!.minutes
+  );
+}
+
+/** 이만큼 이하로 남으면 "막차 임박" (주황) */
+export const LAST_TRAIN_SOON_MINUTES = 30;
+
+/**
+ * 끝나는 시각 기준 막차 상태 (Figma 09-01 여유 / 09-04 임박 / 09-05 끊김).
+ * 막차는 밤~새벽이라 정오 전 시각("00:10")이면 다음 날로 본다
+ */
+export function lastTrainStatus(room: Room) {
+  const [hour, minute] = room.lastTrain.split(":").map(Number);
+  const lastTrain = hour * 60 + minute + (hour < 12 ? 24 * 60 : 0);
+  const spare = lastTrain - endMinutes(room);
+  const kind: "ok" | "soon" | "missed" =
+    spare < 0 ? "missed" : spare <= LAST_TRAIN_SOON_MINUTES ? "soon" : "ok";
+  return { kind, spare };
 }
 
 /** 160 → "2시간 40분" */
