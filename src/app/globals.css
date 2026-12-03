@@ -96,6 +96,10 @@
   --text-title2--line-height: 1.5;
   --text-title2--font-weight: 700;
   --text-title2--letter-spacing: -0.5px;
+  /* 제목3 22px / Bold — Title/22 Bold (바텀시트 제목) */
+  --text-title3: 22px;
+  --text-title3--line-height: 1.4;
+  --text-title3--font-weight: 700;
   /* 강조 17px — Heading/17 (CTA 버튼, 상단 바) */
   --text-heading: 17px;
   --text-heading--line-height: 1.5;
@@ -133,6 +137,27 @@
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* 알림 배너가 위에서 내려오며 나타남 (POC notiIn). 0.5초 기다렸다가 0.5초 동안 내려온다 */
   --animate-noti-in: noti-in 0.5s 0.5s var(--ease-standard) both;
+  /* 바텀시트가 아래에서 올라옴 / 뒤 배경이 어두워짐 */
+  --animate-sheet-up: sheet-up 0.3s var(--ease-standard) both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 
   @keyframes noti-in {
     from {
