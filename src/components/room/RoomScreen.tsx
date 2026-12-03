@@ -17,6 +17,7 @@ import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { useIsClient } from "@/hooks/useIsClient";
 import type { Profile } from "@/types/profile";
 
+import LockedPreview from "./LockedPreview";
 import RoomHeader from "./RoomHeader";
 import { formatDateLong, isHost, canAddCandidate, roomTabs, tabsOf } from "./roomLogic";
 import { RoomLoading, RoomNotFound } from "./RoomStatus";
@@ -66,8 +67,8 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   const tabParam = searchParams.get("tab") as RoomTab | null;
   const tab: RoomTab = tabParam && roomTabs.includes(tabParam) ? tabParam : "member";
 
-  // 아직 참여 전이면 나는 멤버 목록에 없다 (Figma 05-01)
-  const view: Room = room.joined
+  // 아직 참여 전이면 나는 멤버 수에 넣지 않는다 (Figma 05-01)
+  const headerRoom: Room = room.joined
     ? room
     : { ...room, members: room.members.filter((member) => member.id !== room.myId) };
   const host = isHost(room);
@@ -125,7 +126,6 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
 
   /* ── 날짜 ── */
   const voteDate = (dateId: string, vote: Vote) => {
-    if (!room.joined) return goJoin();
     update((current) => ({
       ...current,
       dates: current.dates.map((date) =>
@@ -148,7 +148,6 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
 
   /* ── 장소 ── */
   const votePlace = (placeId: string) => {
-    if (!room.joined) return goJoin();
     update((current) => ({
       ...current,
       places: current.places.map((candidate) => {
@@ -250,67 +249,77 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
     <main className={`min-h-dvh bg-white ${cta ? "pb-[130px]" : "pb-10"}`}>
       <PageHeader onBack={() => router.push("/")} title={room.name} action={headerAction} />
       {/* TODO: 막차 보기·가는 길·동네 가게는 다음 이슈(Figma 08, 09) */}
-      <RoomHeader room={view} hostName={hostName} onShowLastTrain={comingSoon} />
-      <RoomTabs
-        tabs={tabsOf(room)}
-        value={tab}
-        onChange={changeTab}
-        confirmed={Boolean(room.confirmed)}
+      <RoomHeader
+        room={headerRoom}
+        hostName={hostName}
+        onShowLastTrain={room.joined ? comingSoon : undefined}
       />
 
-      {tab === "member" && (
-        <MembersTab
-          room={view}
-          profile={profile}
-          inviteUrl={inviteUrl}
-          onCopyInvite={() => copy(inviteUrl, "초대 링크를 복사했어요")}
-          onToggleRequired={(memberId) =>
-            update((current) => ({
-              ...current,
-              members: current.members.map((member) =>
-                member.id === memberId ? { ...member, required: !member.required } : member,
-              ),
-            }))
-          }
-          onToggleAttending={(attending) =>
-            update((current) => ({
-              ...current,
-              members: current.members.map((member) =>
-                member.id === current.myId ? { ...member, attending } : member,
-              ),
-            }))
-          }
-          onToggleDrinks={(drinks) => updateProfile({ drinks })}
-          onEditHome={() => setSheet("home")}
-          onEditDiet={() => setSheet("diet")}
-        />
-      )}
-      {tab === "date" && (
-        <DatesTab
-          room={view}
-          myName={myName}
-          onOpenAdd={() => setSheet("date")}
-          onVote={voteDate}
-          onDelete={deleteDate}
-        />
-      )}
-      {tab === "place" && (
-        <PlacesTab
-          room={view}
-          myName={myName}
-          onVote={votePlace}
-          onDelete={deletePlace}
-          onShowArea={comingSoon}
-        />
-      )}
-      {tab === "confirm" && (
-        <ConfirmTab
-          room={view}
-          onCancelConfirm={() => update((current) => ({ ...current, confirmed: null }))}
-          onShowRoute={comingSoon}
-        />
-      )}
+      {/* 참여 전에는 탭·멤버·투표를 보여주지 않는다. 회식 이름·시간·(확정된) 장소까지만 */}
+      {!room.joined && <LockedPreview type={room.type} />}
+      {room.joined && (
+        <>
+          <RoomTabs
+            tabs={tabsOf(room)}
+            value={tab}
+            onChange={changeTab}
+            confirmed={Boolean(room.confirmed)}
+          />
 
+          {tab === "member" && (
+            <MembersTab
+              room={room}
+              profile={profile}
+              inviteUrl={inviteUrl}
+              onCopyInvite={() => copy(inviteUrl, "초대 링크를 복사했어요")}
+              onToggleRequired={(memberId) =>
+                update((current) => ({
+                  ...current,
+                  members: current.members.map((member) =>
+                    member.id === memberId ? { ...member, required: !member.required } : member,
+                  ),
+                }))
+              }
+              onToggleAttending={(attending) =>
+                update((current) => ({
+                  ...current,
+                  members: current.members.map((member) =>
+                    member.id === current.myId ? { ...member, attending } : member,
+                  ),
+                }))
+              }
+              onToggleDrinks={(drinks) => updateProfile({ drinks })}
+              onEditHome={() => setSheet("home")}
+              onEditDiet={() => setSheet("diet")}
+            />
+          )}
+          {tab === "date" && (
+            <DatesTab
+              room={room}
+              myName={myName}
+              onOpenAdd={() => setSheet("date")}
+              onVote={voteDate}
+              onDelete={deleteDate}
+            />
+          )}
+          {tab === "place" && (
+            <PlacesTab
+              room={room}
+              myName={myName}
+              onVote={votePlace}
+              onDelete={deletePlace}
+              onShowArea={comingSoon}
+            />
+          )}
+          {tab === "confirm" && (
+            <ConfirmTab
+              room={room}
+              onCancelConfirm={() => update((current) => ({ ...current, confirmed: null }))}
+              onShowRoute={comingSoon}
+            />
+          )}
+        </>
+      )}
       {cta && <BottomCtaBar>{cta}</BottomCtaBar>}
       <Toast message={toast} />
 
@@ -338,7 +347,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
       {sheet === "place" && <AddPlaceSheet onClose={closeSheet} onAdd={addPlace} />}
       {sheet === "confirm" && (
         <ConfirmSheet
-          room={view}
+          room={room}
           onClose={closeSheet}
           onConfirm={(dateId, placeId) => {
             update((current) => ({ ...current, confirmed: { dateId, placeId } }));
