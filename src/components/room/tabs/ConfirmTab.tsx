@@ -5,11 +5,13 @@ import calendarIcon from "@/assets/images/icons/calendar.png";
 import houseIcon from "@/assets/images/icons/house.png";
 import officeIcon from "@/assets/images/icons/office.png";
 import pinIcon from "@/assets/images/icons/pin.png";
-import { durationOptions, format24h } from "@/components/create-meeting/format";
+import { format24h } from "@/components/create-meeting/format";
 
 import IconCircle from "../IconCircle";
+import { mockRoutes, type RouteDirection } from "../route/routes";
 import {
   bestDate,
+  endMinutes,
   formatDateShort,
   formatSpan,
   formatWon,
@@ -23,7 +25,7 @@ import type { Room } from "../types";
 /**
  * 확정 탭.
  * - 확정 전 (Figma 06-07, 07-04): 지금 1위 날짜·장소
- * - 확정 후 (Figma 06-09): 확정된 장소 + 가는 길 요약, 방장은 "확정 취소하기"
+ * - 확정 후 (Figma 06-09, 09-01): 확정된 장소 + 가는 길 요약, 방장은 "확정 취소하기"
  */
 export default function ConfirmTab({
   room,
@@ -32,8 +34,8 @@ export default function ConfirmTab({
 }: {
   room: Room;
   onCancelConfirm: () => void;
-  /** 가는 길 한 줄을 눌렀을 때 (길 안내 화면은 다음 이슈) */
-  onShowRoute: (direction: "toPlace" | "toHome") => void;
+  /** 가는 길 한 줄을 눌렀을 때 → 길 안내 화면 */
+  onShowRoute: (direction: RouteDirection) => void;
 }) {
   const confirmedDate = room.dates.find((date) => date.id === room.confirmed?.dateId);
   const confirmedPlace = room.places.find((place) => place.id === room.confirmed?.placeId);
@@ -69,12 +71,10 @@ export default function ConfirmTab({
   }
 
   const { place } = confirmedPlace;
-  // 회사 → 식당: 시작 5분 전 도착하게 출발
-  const arrive = room.startMinutes - 5;
-  const depart = arrive - confirmedPlace.fromOffice;
-  // 식당 → 집: 끝나는 시간부터 막차까지 여유
-  const duration = durationOptions.find((option) => option.value === room.duration)!.minutes;
-  const spare = minutesUntil(room.startMinutes + duration, room.lastTrain);
+  // 회사 → 식당: 가는 길 화면의 최적 경로 (시작 5분 전 도착)
+  const [toPlace] = mockRoutes(room, confirmedPlace, "place", null);
+  // 식당 → 집: 끝나는 시각부터 막차까지 여유
+  const spare = minutesUntil(endMinutes(room), room.lastTrain);
 
   return (
     <div className="px-6 pt-5">
@@ -107,16 +107,16 @@ export default function ConfirmTab({
         <RouteRow
           icon={officeIcon}
           title="회사 → 식당"
-          sub={`${format24h(depart)} 출발 · ${format24h(arrive)} 도착`}
-          minutes={confirmedPlace.fromOffice}
-          onClick={() => onShowRoute("toPlace")}
+          sub={`${format24h(toPlace.departAt)} 출발 · ${format24h(toPlace.arriveAt)} 도착 · 환승 ${toPlace.transfers}회`}
+          minutes={toPlace.minutes}
+          onClick={() => onShowRoute("place")}
         />
         <RouteRow
           icon={houseIcon}
           title="식당 → 집"
           sub={`막차 ${room.lastTrain} · 여유 ${formatSpan(spare)}`}
           minutes={confirmedPlace.myHome}
-          onClick={() => onShowRoute("toHome")}
+          onClick={() => onShowRoute("home")}
         />
       </ul>
 
@@ -157,13 +157,16 @@ function RouteRow({
   icon,
   title,
   sub,
+  subClass = "text-gray-500",
   minutes,
   onClick,
 }: {
   icon: typeof officeIcon;
   title: string;
   sub: string;
-  minutes: number;
+  subClass?: string;
+  /** 모르면(집 미입력) null */
+  minutes: number | null;
   onClick: () => void;
 }) {
   return (
@@ -172,9 +175,11 @@ function RouteRow({
         <IconCircle icon={icon} size={44} className="bg-surface-box" />
         <span className="ml-3.5 min-w-0 flex-1">
           <span className="block text-body font-bold text-gray-900">{title}</span>
-          <span className="block truncate text-caption text-gray-500">{sub}</span>
+          <span className={`block truncate text-caption ${subClass}`}>{sub}</span>
         </span>
-        <span className="ml-3 shrink-0 text-subtitle font-bold text-gray-900">{minutes}분</span>
+        {minutes !== null && (
+          <span className="ml-3 shrink-0 text-subtitle font-bold text-gray-900">{minutes}분</span>
+        )}
         <span className="ml-1.5 flex size-5 shrink-0 items-center justify-center">
           <Image src={chevronRight} alt="" draggable={false} />
         </span>

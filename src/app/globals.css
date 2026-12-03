@@ -48,6 +48,7 @@
   --color-orange-50: #fff4e5;
   --color-green: #03b26c;
   --color-green-50: #e5f8ef;
+  --color-teal: #00b493; /* 가는 길 출발 점 */
 
   /* Avatar */
   --color-avatar-blue: #2d9cdb;
@@ -101,6 +102,11 @@
   --text-title3: 22px;
   --text-title3--line-height: 1.4;
   --text-title3--font-weight: 700;
+  /* 걸리는 시간 24px / Bold — Title/24 Bold (가는 길 경로 카드) */
+  --text-time: 24px;
+  --text-time--line-height: 1.5;
+  --text-time--font-weight: 700;
+  --text-time--letter-spacing: 0;
   /* 큰 강조 19px — Heading/19 (추천 동네 이름, 확정된 장소) */
   --text-lead: 19px;
   --text-lead--line-height: 1.5;
@@ -128,6 +134,9 @@
   /* 아주 작은 캡션 11px — Mockup/11 (장소 후보 이동 시간 이름표) */
   --text-tiny: 11px;
   --text-tiny--line-height: 1.5;
+  /* 경로 막대 안 글자 10.5px — Mockup/10.5 */
+  --text-micro: 10.5px;
+  --text-micro--line-height: 1.5;
 
   /* ── 모서리 ─────────────────────────── */
   --radius-*: initial;

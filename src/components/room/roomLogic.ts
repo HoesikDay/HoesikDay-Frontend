@@ -1,4 +1,9 @@
-import { endTimeLabel, format24h, formatDateChip } from "@/components/create-meeting/format";
+import {
+  durationOptions,
+  endTimeLabel,
+  format24h,
+  formatDateChip,
+} from "@/components/create-meeting/format";
 
 import type {
   AvatarColor,
@@ -143,6 +148,15 @@ export function orderedMembers(room: Room) {
   const rank = (member: RoomMember) =>
     member.id === room.hostId ? 0 : member.id === room.myId ? 1 : 2;
   return [...room.members].sort((a, b) => rank(a) - rank(b));
+}
+
+/* ── 시간·막차 ─────────────────────────── */
+
+/** 회식이 끝나는 시각. 자정을 넘기면 1440보다 커진다 (23:00 + 3시간 = 1560 = 다음 날 02:00) */
+export function endMinutes(room: Room) {
+  return (
+    room.startMinutes + durationOptions.find((option) => option.value === room.duration)!.minutes
+  );
 }
 
 /** 시각 문자열 계산: "00:10" - 21:30 → 160분 */
