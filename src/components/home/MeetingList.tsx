@@ -19,7 +19,7 @@ const sections: { status: MeetingStatus; title: string }[] = [
 const emptyMessages: Record<MeetingFilter, string> = {
   all: "아직 회식이 없어요",
   created: "내가 만든 회식이 없어요",
-  invited: "초대받은 회식이 없어요",
+  invited: "초대 받은 회식이 없어요",
 };
 
 interface MeetingListProps {
@@ -41,7 +41,7 @@ export default function MeetingList({
 }: MeetingListProps) {
   if (meetings.length === 0) {
     return (
-      <div className="mt-[34px] flex flex-col items-center">
+      <div className="mt-[54px] flex flex-col items-center">
         <Image src={emptyCheers} alt="" sizes="84px" className="size-[84px]" />
         <p className="text-body text-gray-500">{emptyMessages[filter]}</p>
       </div>

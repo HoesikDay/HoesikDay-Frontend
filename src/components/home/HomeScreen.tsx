@@ -16,7 +16,7 @@ import { mockMeetings } from "./mockMeetings";
 const filterTabs: { value: MeetingFilter; label: string }[] = [
   { value: "all", label: "전체" },
   { value: "created", label: "내가 만든" },
-  { value: "invited", label: "초대받은" },
+  { value: "invited", label: "초대 받은" },
 ];
 
 export default function HomeScreen() {
@@ -66,9 +66,7 @@ export default function HomeScreen() {
         }}
       >
         {/*
-          홈 내용 바로 위에 붙어 같이 내려오는 그라데이션 (투명 → 흰색).
-          건배사 영역과 홈 화면 사이 경계선을 부드럽게 이어 준다.
-          평소에는 화면 위쪽 바깥에 있어서 보이지 않는다.
+          건배사 영역과 홈 화면 사이 그라데이션.
         */}
         <div
           aria-hidden
