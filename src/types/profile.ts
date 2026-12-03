@@ -1,0 +1,32 @@
+import type { Address, Station } from "./location";
+
+/** 집 위치: 주소로 찾기 또는 가까운 역만 */
+export type HomeLocation =
+  { type: "address"; address: Address } | { type: "station"; station: Station };
+
+/** 못 먹는 음식 칩. "없어요"는 다른 칩과 같이 고를 수 없다 */
+export const foodTags = [
+  "없어요",
+  "해산물",
+  "갑각류",
+  "날것·회",
+  "매운 음식",
+  "돼지고기",
+  "소고기",
+  "유제품",
+  "비건",
+] as const;
+export type FoodTag = (typeof foodTags)[number];
+
+/**
+ * 내 정보 (이 기기에 저장해 두고 다음 회식에도 쓴다).
+ * 회사는 회식마다 달라서(초대한 사람 회사가 기본) 여기 넣지 않는다
+ */
+export interface Profile {
+  name: string;
+  home: HomeLocation | null;
+  dislikes: FoodTag[];
+  /** 칩에 없는 음식 직접 입력. 예) 오이, 고수 */
+  customDislike: string;
+  drinks: boolean;
+}

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import HighlightText from "@/components/common/HighlightText";
+import AddressResultList from "@/components/common/AddressResultList";
 import SearchInput from "@/components/common/SearchInput";
+import { searchAddresses } from "@/lib/mockLocations";
 
-import { matches, mockAddresses } from "../mockData";
 import type { CompanyAddress } from "../types";
 
 const searchHints = [
@@ -51,9 +51,7 @@ export default function AddressStep({
   }
 
   const keyword = query.trim();
-  const results = mockAddresses.filter(
-    (item) => matches(item.road, keyword) || matches(item.dong, keyword),
-  );
+  const results = searchAddresses(keyword);
 
   return (
     <div>
@@ -93,27 +91,7 @@ export default function AddressStep({
       )}
 
       {results.length > 0 && (
-        <ul className="mt-2">
-          {results.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => onChange(item)}
-                className="block h-[72px] w-full border-b border-gray-100 px-1.5 pt-3 text-left"
-              >
-                <span className="block truncate text-body font-bold text-gray-900">
-                  <HighlightText text={item.road} query={keyword} />
-                </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-caption text-gray-500">
-                  <span className="flex h-[18px] items-center rounded-xs border border-gray-300 px-1 text-[11px] font-bold text-gray-600">
-                    법정동
-                  </span>
-                  {item.dong} · {item.walk}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <AddressResultList results={results} query={keyword} onSelect={onChange} />
       )}
     </div>
   );
