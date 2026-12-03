@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+
+/** 살짝 밀었을 때 드러나는 버튼 너비 (Figma 02-05) */
+const ACTION_WIDTH = 88;
+/** 이만큼 움직여야 가로/세로 방향을 판단한다 */
+const DIRECTION_LOCK_PX = 6;
+/** 줄 너비의 절반 이상 밀고 놓으면 버튼을 누른 것과 같다 (Figma 02-06 끝까지 밀기) */
+const FULL_SWIPE_RATIO = 0.5;
+/** 줄이 왼쪽 끝까지 밀려나가는 애니메이션 시간 */
+const REMOVE_ANIMATION_MS = 250;
+
+interface SwipeableRowProps {
+  /** 뒤에 숨어 있는 빨간 버튼 문구 (삭제 / 나가기) */
+  actionLabel: string;
+  onAction: () => void;
+  /** 버튼이 드러난 상태인지. 한 번에 한 줄만 열리도록 부모가 관리한다 */
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}
+
+interface DragState {
+  x: number;
+  y: number;
+  /** 끌기 시작할 때의 위치 (열려 있었다면 -88) */
+  base: number;
+  /** 가로로 끄는 중인지(x), 세로 스크롤인지(y), 아직 모르는지(null) */
+  lock: "x" | "y" | null;
+  offset: number;
+}
+
+/**
+ * 왼쪽으로 밀면 뒤에 숨은 빨간 버튼이 드러나는 줄.
+ * - 조금 밀고 놓으면: 버튼이 보이는 상태로 멈춤
+ * - 끝까지 밀고 놓으면: 바로 버튼 동작 실행
+ */
+export default function SwipeableRow({
+  actionLabel,
+  onAction,
+  isOpen,
+  onOpenChange,
+  children,
+}: SwipeableRowProps) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const [dragOffset, setDragOffset] = useState<number | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  // 버튼이 열린 상태에서 다른 곳을 누르면 닫는다
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnOutside = (event: globalThis.PointerEvent) => {
+      if (!rowRef.current?.contains(event.target as Node)) onOpenChange(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, [isOpen, onOpenChange]);
+
+  const runAction = () => {
+    setIsRemoving(true);
+    setTimeout(onAction, REMOVE_ANIMATION_MS);
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (isRemoving) return;
+    const base = isOpen ? -ACTION_WIDTH : 0;
+    dragRef.current = { x: event.clientX, y: event.clientY, base, lock: null, offset: base };
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.lock === "y") return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+
+    if (!drag.lock) {
+      if (Math.abs(dx) < DIRECTION_LOCK_PX && Math.abs(dy) < DIRECTION_LOCK_PX) return;
+      drag.lock = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (drag.lock === "y") return;
+      // 손가락이 줄 밖으로 나가도 계속 이 줄이 이벤트를 받도록
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
+    const width = rowRef.current?.offsetWidth ?? 0;
+    // 오른쪽으로는 안 밀리고, 왼쪽으로는 줄 너비까지만
+    drag.offset = Math.min(0, Math.max(-width, drag.base + dx));
+    setDragOffset(drag.offset);
+  };
+
+  const handlePointerUp = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || drag.lock !== "x") return;
+
+    setDragOffset(null);
+    const width = rowRef.current?.offsetWidth ?? 0;
+    if (drag.offset <= -width * FULL_SWIPE_RATIO) {
+      runAction();
+      return;
+    }
+    onOpenChange(drag.offset < -ACTION_WIDTH / 2);
+  };
+
+  // 카드가 왼쪽으로 밀려나 비게 된 너비. 끄는 중이면 손가락 위치, 아니면 상태에 맞는 값
+  const revealed =
+    dragOffset !== null
+      ? `${-dragOffset}px`
+      : isRemoving
+        ? "100%"
+        : isOpen
+          ? `${ACTION_WIDTH}px`
+          : "0px";
+  // 카드와 빨간 영역이 같은 속도로 함께 움직이도록 같은 애니메이션을 쓴다
+  const transition = dragOffset === null ? "0.25s var(--ease-standard)" : "0s";
+
+  return (
+    <div ref={rowRef} className="relative overflow-hidden">
+      {/*
+        빨간 영역은 카드 뒤에 깔지 않고, 카드가 밀려나 빈 오른쪽 자리만큼만 채운다.
+        카드와 겹치는 부분이 없어서 가장자리로 빨간 선이 비칠 일이 없다.
+        끝까지 밀면 줄 전체가 빨개지고, 문구는 오른쪽(justify-end)에 그대로 있다.
+      */}
+      <div
+        className="absolute inset-y-0 right-0 flex justify-end overflow-hidden bg-red"
+        style={{ width: revealed, transition: `width ${transition}` }}
+        aria-hidden={!isOpen}
+      >
+        <button
+          type="button"
+          tabIndex={isOpen ? 0 : -1}
+          onClick={runAction}
+          className="w-[88px] shrink-0 text-sub font-bold text-white"
+        >
+          {actionLabel}
+        </button>
+      </div>
+
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        // touch-pan-y: 세로 스크롤은 브라우저가, 가로 밀기는 우리가 처리
+        className="relative touch-pan-y bg-white"
+        style={{
+          transform: revealed === "0px" ? "none" : `translateX(-${revealed})`,
+          transition: `transform ${transition}`,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

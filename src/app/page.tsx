@@ -1,9 +1,12 @@
+import { Suspense } from "react";
+
+import HomeScreen from "@/components/home/HomeScreen";
+
 export default function Home() {
+  // HomeScreen이 주소의 ?demo= 값을 읽기 때문에 Suspense로 감싼다 (Next.js 권장)
   return (
-    <main className="px-6 pt-3 pb-6">
-      <h1 className="text-title1">
-        회식<span className="text-primary">날</span>
-      </h1>
-    </main>
+    <Suspense>
+      <HomeScreen />
+    </Suspense>
   );
 }
