@@ -1,8 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 
+import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import type { MeetingFilter, MeetingSummary } from "@/types/meeting";
 
@@ -19,11 +20,23 @@ const filterTabs: { value: MeetingFilter; label: string }[] = [
   { value: "invited", label: "초대 받은" },
 ];
 
+const subscribeNothing = () => () => {};
+
+/** 확인용: /?demo=new 로 들어오면 회식이 없는 새 사용자 화면 */
+function useIsNewUserDemo() {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => new URLSearchParams(window.location.search).get("demo") === "new",
+    () => false, // 서버에서는 기본 화면
+  );
+}
+
 export default function HomeScreen() {
-  // 확인용: /?demo=new 로 들어오면 회식이 없는 새 사용자 화면
-  const searchParams = useSearchParams();
-  const [meetings, setMeetings] = useState<MeetingSummary[]>(() =>
-    searchParams.get("demo") === "new" ? [] : mockMeetings,
+  const isNewUserDemo = useIsNewUserDemo();
+  // TODO: API가 생기면 서버에서 받은 목록으로 교체
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const meetings = (isNewUserDemo ? [] : mockMeetings).filter(
+    (meeting) => !removedIds.includes(meeting.id),
   );
   const [filter, setFilter] = useState<MeetingFilter>("all");
   const [openRowId, setOpenRowId] = useState<string | null>(null);
@@ -48,10 +61,10 @@ export default function HomeScreen() {
   });
 
   // TODO: 방장 삭제 / 참석자 나가기 API 연결 (지금은 목록에서만 뺀다)
-  const removeMeeting = useCallback((target: MeetingSummary) => {
-    setMeetings((current) => current.filter((meeting) => meeting.id !== target.id));
+  const removeMeeting = (target: MeetingSummary) => {
+    setRemovedIds((current) => [...current, target.id]);
     setOpenRowId(null);
-  }, []);
+  };
 
   return (
     <main className={`relative min-h-dvh overflow-clip ${isDragging ? "select-none" : ""}`}>
@@ -107,16 +120,11 @@ export default function HomeScreen() {
         </section>
       </div>
 
-      {/* 화면 아래 고정 버튼. 위쪽은 투명 → 흰색 그라데이션으로 목록이 자연스럽게 가려진다 */}
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-app bg-linear-to-b from-white/0 to-white to-28% px-5 pt-4 pb-[calc(12px+env(safe-area-inset-bottom))]">
-        {/* TODO: 회식 만들기 화면(03-01)이 생기면 연결 */}
-        <button
-          type="button"
-          className="h-14 w-full rounded-xl bg-primary text-heading font-bold text-white shadow-cta"
-        >
+      <BottomCtaBar>
+        <Link href="/meetings/new" className={ctaButtonClass()}>
           새 회식 만들기
-        </button>
-      </div>
+        </Link>
+      </BottomCtaBar>
     </main>
   );
 }
