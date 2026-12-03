@@ -226,7 +226,7 @@ function flashRoom(id: string, overrides: Partial<Room>): Room {
     startMinutes: 19 * 60 + 30,
     duration: "3h",
     budget: null,
-    lastTrain: "00:40",
+    lastTrain: "00:10",
     members: flashMembers,
     dates: [
       {
@@ -243,10 +243,10 @@ function flashRoom(id: string, overrides: Partial<Room>): Room {
         place: { id: "p3", name: "성수 수제맥주 펍", category: "호프/펍", station: "성수역" },
         price: 30000,
         fromOffice: 28,
-        myHome: 52,
+        myHome: 37,
         avgHome: 53,
         maxHome: 98,
-        taxi: 20800,
+        taxi: 18100,
         voters: ["park", "me", "choi"],
         addedBy: "park",
       },
@@ -287,4 +287,7 @@ export const mockRooms: Room[] = [
   }),
   flashRoom("5", { name: "판교 퇴근 번개", confirmed: { dateId: "fd1", placeId: "fpc1" } }),
   officialRoom("6", { hostId: "kim" }),
+  // 막차 확인용 (Figma 09-04, 09-05): 늦게 시작해서 막차가 빠듯하거나 끊기는 번개
+  flashRoom("7", { name: "늦은 성수 번개 🍺", startMinutes: 20 * 60 + 55 }),
+  flashRoom("8", { name: "심야 성수 번개 🍺", startMinutes: 23 * 60 }),
 ];

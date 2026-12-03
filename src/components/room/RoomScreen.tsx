@@ -250,11 +250,11 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   return (
     <main className={`min-h-dvh bg-white ${cta ? "pb-[130px]" : "pb-10"}`}>
       <PageHeader onBack={() => router.push("/")} title={room.name} action={headerAction} />
-      {/* TODO: 막차 보기·동네 가게는 다음 이슈(Figma 08, 09) */}
+      {/* 막차 보기 → 가는 길(집에 가기). TODO: 동네 가게는 다음 이슈(Figma 08) */}
       <RoomHeader
         room={headerRoom}
         hostName={hostName}
-        onShowLastTrain={room.joined ? comingSoon : undefined}
+        onShowLastTrain={room.joined ? () => showRoute("home") : undefined}
       />
 
       {/* 참여 전에는 탭·멤버·투표를 보여주지 않는다. 회식 이름·시간·(확정된) 장소까지만 */}
@@ -317,6 +317,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
             <ConfirmTab
               room={room}
               onCancelConfirm={() => update((current) => ({ ...current, confirmed: null }))}
+              home={profile.home}
               onShowRoute={showRoute}
             />
           )}

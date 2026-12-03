@@ -1,16 +1,20 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import houseIcon from "@/assets/images/icons/house.png";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
-import { emptyProfile, loadProfile } from "@/components/profile/profileStorage";
+import { emptyProfile, loadProfile, saveProfile } from "@/components/profile/profileStorage";
+import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { useIsClient } from "@/hooks/useIsClient";
 import type { HomeLocation } from "@/types/profile";
 
+import { formatWon, lastTrainStatus } from "../roomLogic";
 import { RoomLoading, RoomNotFound } from "../RoomStatus";
 import { findRoom } from "../roomStore";
 import type { PlaceCandidate, Room } from "../types";
@@ -37,7 +41,7 @@ const modeOptions: { value: RouteMode | "all"; label: string }[] = [
 ];
 
 /**
- * /meetings/[id]/route?to=place|home — 가는 길 (Figma 09-02).
+ * /meetings/[id]/route?to=place|home — 가는 길 (Figma 09-02, 09-03, 09-06, 09-07).
  * 확정된 장소까지(회사에서 가기) / 확정된 장소에서 집까지(집에 가기) 대중교통 경로
  */
 export default function RouteScreen() {
@@ -62,7 +66,8 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
   const direction: RouteDirection = searchParams.get("to") === "home" ? "home" : "place";
   const roomHref = `/meetings/${room.id}?tab=confirm`;
 
-  const [home] = useState<HomeLocation | null>(() => (loadProfile() ?? emptyProfile).home);
+  const [home, setHome] = useState<HomeLocation | null>(() => (loadProfile() ?? emptyProfile).home);
+  const [editingHome, setEditingHome] = useState(false);
 
   const goBack = () => {
     // 주소로 바로 들어왔으면 돌아갈 곳이 없으니 회식방 확정 탭으로
@@ -70,8 +75,16 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
     else router.replace(roomHref);
   };
 
+  const saveHome = (next: HomeLocation) => {
+    saveProfile({ ...(loadProfile() ?? emptyProfile), home: next });
+    setHome(next);
+    setEditingHome(false);
+  };
+
+  const needsHome = direction === "home" && !home;
+
   return (
-    <main className="min-h-dvh bg-white pb-[130px]">
+    <main className={`min-h-dvh bg-white ${needsHome ? "pb-10" : "pb-[130px]"}`}>
       <PageHeader onBack={goBack} title="가는 길" />
       <div className="px-6 pt-2">
         <SegmentedTabs
@@ -83,14 +96,36 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
         />
       </div>
 
-      {/* 방향이 바뀌면 고른 경로 종류·펼친 카드를 처음부터 */}
-      <RouteList
-        key={direction}
-        room={room}
-        candidate={candidate}
-        direction={direction}
-        home={home}
-      />
+      {needsHome ? (
+        <div className="flex flex-col items-center pt-[60px] text-center">
+          <Image src={houseIcon} alt="" sizes="52px" draggable={false} className="size-[52px]" />
+          <p className="mt-4 text-body text-gray-500">
+            집 근처 역을 알려주시면
+            <br />
+            집에 가는 길을 찾아드려요
+          </p>
+          <button
+            type="button"
+            onClick={() => setEditingHome(true)}
+            className="mt-6 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
+          >
+            집 주소 입력하기
+          </button>
+        </div>
+      ) : (
+        // 방향이 바뀌면 고른 경로 종류·펼친 카드를 처음부터
+        <RouteList
+          key={direction}
+          room={room}
+          candidate={candidate}
+          direction={direction}
+          home={home}
+        />
+      )}
+
+      {editingHome && (
+        <HomeSheet initial={home} onClose={() => setEditingHome(false)} onConfirm={saveHome} />
+      )}
     </main>
   );
 }
@@ -111,6 +146,7 @@ function RouteList({
   const [openId, setOpenId] = useState(routes[0]?.id);
 
   const ends = routeEnds(room, candidate, direction, home);
+  const lastTrain = lastTrainStatus(room);
   const shown = mode === "all" ? routes : routes.filter((route) => route.mode === mode);
   const mapUrl = kakaoMapUrl(ends.from.query, ends.to.query);
 
@@ -128,6 +164,14 @@ function RouteList({
         <EndRow dot="border-teal" label={ends.from.label} />
         <EndRow dot="border-red" label={ends.to.label} />
       </div>
+
+      {/* 막차가 끊기는 시간에 끝나면 택시 안내 (Figma 09-06) */}
+      {direction === "home" && lastTrain.kind === "missed" && (
+        <p className="mx-6 mt-3 rounded-xl bg-red-50 px-3.5 py-3 text-label text-red-text">
+          회식이 막차({room.lastTrain})보다 늦게 끝나요. 택시 타면 약{" "}
+          <b className="font-bold">{formatWon(candidate.taxi)}</b>
+        </p>
+      )}
 
       <div
         role="tablist"
@@ -166,7 +210,7 @@ function RouteList({
               route={route}
               badge={badgeOf(route)}
               expanded={route.id === openId}
-              lastTrain={null}
+              lastTrain={direction === "home" && route.mode !== "bus" ? room.lastTrain : null}
               detailUrl={mapUrl}
               onExpand={() => setOpenId(route.id)}
             />
