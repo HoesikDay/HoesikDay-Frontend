@@ -51,7 +51,7 @@ export default function ConfirmDialog({
         <h2 id="confirm-dialog-title" className="text-subtitle font-bold text-gray-900">
           {title}
         </h2>
-        <p id="confirm-dialog-description" className="mt-2 text-label text-gray-600">
+        <p id="confirm-dialog-description" className="mt-2 text-label break-keep text-gray-600">
           {description}
         </p>
         <div className="mt-5 flex gap-2">

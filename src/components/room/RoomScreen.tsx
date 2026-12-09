@@ -7,7 +7,7 @@ import { useCallback, useState, useSyncExternalStore, type ReactNode } from "rea
 import logoutIcon from "@/assets/icons/logout.svg";
 import settingsIcon from "@/assets/icons/settings.svg";
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Toast, { useToast } from "@/components/common/Toast";
 import AddPlaceSheet from "@/components/create-meeting/sheets/AddPlaceSheet";
@@ -358,21 +358,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
           }}
         />
       )}
-      {confirmingLeave && (
-        <ConfirmDialog
-          title="회식방에서 나갈까요?"
-          description={
-            <>
-              나가면 투표와 내 정보가 이 회식에서 사라져요.
-              <br />
-              링크로 다시 들어올 수 있어요
-            </>
-          }
-          confirmLabel="나가기"
-          onCancel={cancelLeave}
-          onConfirm={leave}
-        />
-      )}
+      {confirmingLeave && <LeaveMeetingDialog onCancel={cancelLeave} onConfirm={leave} />}
     </main>
   );
 }

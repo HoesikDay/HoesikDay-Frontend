@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { DeleteMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Switch from "@/components/common/Switch";
 import TimeWheelSheet from "@/components/create-meeting/sheets/TimeWheelSheet";
@@ -196,15 +196,7 @@ function SettingsView({ initial }: { initial: Room }) {
           onConfirm={(budget) => update({ budget })}
         />
       )}
-      {confirmingDelete && (
-        <ConfirmDialog
-          title="회식을 삭제할까요?"
-          description="삭제하면 되돌릴 수 없고, 초대된 멤버 모두의 목록에서도 사라져요"
-          confirmLabel="삭제하기"
-          onCancel={cancelDelete}
-          onConfirm={remove}
-        />
-      )}
+      {confirmingDelete && <DeleteMeetingDialog onCancel={cancelDelete} onConfirm={remove} />}
     </main>
   );
 }

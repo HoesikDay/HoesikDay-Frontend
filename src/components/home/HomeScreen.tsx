@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
+import { DeleteMeetingDialog, LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import type { MeetingFilter, MeetingSummary } from "@/types/meeting";
 
@@ -13,6 +14,7 @@ import HomeHeader from "./HomeHeader";
 import IntroSection from "./IntroSection";
 import MeetingList from "./MeetingList";
 import { mockMeetings } from "./mockMeetings";
+import { REMOVE_ANIMATION_MS } from "./SwipeableRow";
 
 const filterTabs: { value: MeetingFilter; label: string }[] = [
   { value: "all", label: "전체" },
@@ -60,10 +62,23 @@ export default function HomeScreen() {
     return true;
   });
 
+  // 완료 회식을 밀어서 정리: 바로 지우지 않고 확인창부터 (Figma 11-07 삭제 / 11-08 나가기)
+  const [confirming, setConfirming] = useState<MeetingSummary | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const cancelRemove = useCallback(() => setConfirming(null), []);
+
   // TODO: 방장 삭제 / 참석자 나가기 API 연결 (지금은 목록에서만 뺀다)
-  const removeMeeting = (target: MeetingSummary) => {
-    setRemovedIds((current) => [...current, target.id]);
-    setOpenRowId(null);
+  const removeMeeting = () => {
+    if (!confirming) return;
+    const { id } = confirming;
+    setConfirming(null);
+    // 줄이 왼쪽으로 밀려나가는 애니메이션이 끝난 뒤 목록에서 뺀다
+    setRemovingId(id);
+    window.setTimeout(() => {
+      setRemovedIds((current) => [...current, id]);
+      setRemovingId(null);
+      setOpenRowId(null);
+    }, REMOVE_ANIMATION_MS);
   };
 
   return (
@@ -115,7 +130,8 @@ export default function HomeScreen() {
             filter={filter}
             openRowId={openRowId}
             onOpenRowChange={setOpenRowId}
-            onRemove={removeMeeting}
+            onRemove={setConfirming}
+            removingId={removingId}
           />
         </section>
       </div>
@@ -125,6 +141,13 @@ export default function HomeScreen() {
           새 회식 만들기
         </Link>
       </BottomCtaBar>
+
+      {confirming?.role === "host" && (
+        <DeleteMeetingDialog onCancel={cancelRemove} onConfirm={removeMeeting} />
+      )}
+      {confirming && confirming.role !== "host" && (
+        <LeaveMeetingDialog onCancel={cancelRemove} onConfirm={removeMeeting} />
+      )}
     </main>
   );
 }

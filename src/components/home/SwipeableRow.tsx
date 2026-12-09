@@ -8,13 +8,16 @@ const ACTION_WIDTH = 88;
 const DIRECTION_LOCK_PX = 6;
 /** 줄 너비의 절반 이상 밀고 놓으면 버튼을 누른 것과 같다 (Figma 02-06 끝까지 밀기) */
 const FULL_SWIPE_RATIO = 0.5;
-/** 줄이 왼쪽 끝까지 밀려나가는 애니메이션 시간 */
-const REMOVE_ANIMATION_MS = 250;
+/** 줄이 왼쪽 끝까지 밀려나가는 애니메이션 시간. 부모는 이만큼 기다렸다가 목록에서 뺀다 */
+export const REMOVE_ANIMATION_MS = 250;
 
 interface SwipeableRowProps {
   /** 뒤에 숨어 있는 빨간 버튼 문구 (삭제 / 나가기) */
   actionLabel: string;
+  /** 빨간 버튼을 눌렀거나 끝까지 밀었을 때. 부모가 확인창을 띄운다 */
   onAction: () => void;
+  /** 확인창에서 "삭제하기/나가기"를 눌러 지워지는 중. 줄이 왼쪽 끝까지 밀려나간다 */
+  isRemoving: boolean;
   /** 버튼이 드러난 상태인지. 한 번에 한 줄만 열리도록 부모가 관리한다 */
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,11 +37,13 @@ interface DragState {
 /**
  * 왼쪽으로 밀면 뒤에 숨은 빨간 버튼이 드러나는 줄.
  * - 조금 밀고 놓으면: 버튼이 보이는 상태로 멈춤
- * - 끝까지 밀고 놓으면: 바로 버튼 동작 실행
+ * - 끝까지 밀고 놓으면: 버튼을 누른 것과 같음 (부모가 확인창을 띄움)
+ * - 확인창에서 확인하면(isRemoving) 줄이 왼쪽으로 밀려나가며 사라짐
  */
 export default function SwipeableRow({
   actionLabel,
   onAction,
+  isRemoving,
   isOpen,
   onOpenChange,
   children,
@@ -48,7 +53,6 @@ export default function SwipeableRow({
   // 방금 옆으로 밀었는지. 손을 뗄 때 생기는 클릭으로 카드(회식방 링크)가 열리지 않게
   const draggedRef = useRef(false);
   const [dragOffset, setDragOffset] = useState<number | null>(null);
-  const [isRemoving, setIsRemoving] = useState(false);
 
   // 버튼이 열린 상태에서 다른 곳을 누르면 닫는다
   useEffect(() => {
@@ -59,11 +63,6 @@ export default function SwipeableRow({
     document.addEventListener("pointerdown", closeOnOutside);
     return () => document.removeEventListener("pointerdown", closeOnOutside);
   }, [isOpen, onOpenChange]);
-
-  const runAction = () => {
-    setIsRemoving(true);
-    setTimeout(onAction, REMOVE_ANIMATION_MS);
-  };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (isRemoving) return;
@@ -101,7 +100,9 @@ export default function SwipeableRow({
     setDragOffset(null);
     const width = rowRef.current?.offsetWidth ?? 0;
     if (drag.offset <= -width * FULL_SWIPE_RATIO) {
-      runAction();
+      // 확인창이 떠 있는 동안은 버튼이 보이는 상태로 둔다. 취소하면 그대로 열려 있다
+      onOpenChange(true);
+      onAction();
       return;
     }
     onOpenChange(drag.offset < -ACTION_WIDTH / 2);
@@ -134,7 +135,7 @@ export default function SwipeableRow({
         <button
           type="button"
           tabIndex={isOpen ? 0 : -1}
-          onClick={runAction}
+          onClick={onAction}
           className="w-[88px] shrink-0 text-sub font-bold text-white"
         >
           {actionLabel}
@@ -146,6 +147,9 @@ export default function SwipeableRow({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        // PC 마우스로 끌면 브라우저가 링크(카드)를 "끌어다 놓기"로 잡아 pointercancel을 보내고 밀기가 멈춘다.
+        // 링크 끌기를 막아서 마우스로도 밀 수 있게 한다
+        onDragStart={(event) => event.preventDefault()}
         onClickCapture={(event) => {
           // 밀고 놓았거나 버튼이 열린 상태면 카드를 누른 게 아니다 (열린 상태는 누르면 닫기만)
           if (draggedRef.current || isOpen) {
@@ -156,7 +160,8 @@ export default function SwipeableRow({
           }
         }}
         // touch-pan-y: 세로 스크롤은 브라우저가, 가로 밀기는 우리가 처리
-        className="relative touch-pan-y bg-white"
+        // select-none: 마우스로 끌 때 글자가 파랗게 선택되지 않게
+        className="relative touch-pan-y bg-white select-none"
         style={{
           transform: revealed === "0px" ? "none" : `translateX(-${revealed})`,
           transition: `transform ${transition}`,
