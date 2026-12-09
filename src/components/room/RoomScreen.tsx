@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import logoutIcon from "@/assets/icons/logout.svg";
 import settingsIcon from "@/assets/icons/settings.svg";
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import PageHeader from "@/components/common/PageHeader";
 import Toast, { useToast } from "@/components/common/Toast";
 import AddPlaceSheet from "@/components/create-meeting/sheets/AddPlaceSheet";
@@ -21,7 +22,7 @@ import LockedPreview from "./LockedPreview";
 import RoomHeader from "./RoomHeader";
 import { formatDateLong, isHost, canAddCandidate, roomTabs, tabsOf } from "./roomLogic";
 import { RoomLoading, RoomNotFound } from "./RoomStatus";
-import { findRoom, saveRoom } from "./roomStore";
+import { findRoom, getRoomSnapshot, leaveRoom, saveRoom, subscribeRooms } from "./roomStore";
 import RoomTabs from "./RoomTabs";
 import ConfirmSheet from "./sheets/ConfirmSheet";
 import DateWheelSheet from "./sheets/DateWheelSheet";
@@ -60,9 +61,16 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [room, setRoom] = useState(initial);
+  // 방 데이터는 roomStore를 구독해서 읽는다. 회식 설정에서 이름·시간을 바꾸고 돌아와도 바로 반영된다
+  const room =
+    useSyncExternalStore(
+      subscribeRooms,
+      () => getRoomSnapshot(initial.id),
+      () => null,
+    ) ?? initial;
   const [profile, setProfile] = useState<Profile>(() => loadProfile() ?? emptyProfile);
   const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [toast, showToast] = useToast(justJoined ? "회식에 참여했어요" : null);
 
   const tabParam = searchParams.get("tab") as RoomTab | null;
@@ -77,13 +85,8 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   const hostName = room.members.find((member) => member.id === room.hostId)?.name ?? "방장";
   const inviteUrl = `${window.location.origin}/meetings/${room.id}`;
 
-  /** 방 바꾸기 + 저장 (TODO: 투표·추가·확정 API로 바꾸기) */
-  const update = (change: (current: Room) => Room) =>
-    setRoom((current) => {
-      const next = change(current);
-      saveRoom(next);
-      return next;
-    });
+  /** 방 바꾸기 + 저장. 저장하면 구독 중인 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기) */
+  const update = (change: (current: Room) => Room) => saveRoom(change(room));
 
   const updateProfile = (patch: Partial<Profile>) => {
     const next = { ...profile, ...patch };
@@ -226,11 +229,17 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
     );
   }
 
-  // 오른쪽 위: 방장은 설정, 참석자는 나가기 (TODO: 회식 설정·나가기 화면은 다음 이슈)
+  const leave = () => {
+    leaveRoom(room.id);
+    router.replace("/");
+  };
+  const cancelLeave = useCallback(() => setConfirmingLeave(false), []);
+
+  // 오른쪽 위: 방장은 회식 설정, 참석자는 나가기 확인창 (방장은 나갈 수 없고 설정에서 삭제한다)
   const headerAction = !room.joined ? undefined : host ? (
     <button
       type="button"
-      onClick={comingSoon}
+      onClick={() => router.push(`/meetings/${room.id}/settings`)}
       aria-label="회식 설정"
       className="flex size-10 items-center justify-center"
     >
@@ -239,7 +248,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   ) : (
     <button
       type="button"
-      onClick={comingSoon}
+      onClick={() => setConfirmingLeave(true)}
       aria-label="회식방 나가기"
       className="flex size-10 items-center justify-center"
     >
@@ -357,6 +366,21 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
             setSheet(null);
             showToast("확정했어요! 멤버들에게 알렸어요");
           }}
+        />
+      )}
+      {confirmingLeave && (
+        <ConfirmDialog
+          title="회식방에서 나갈까요?"
+          description={
+            <>
+              나가면 투표와 내 정보가 이 회식에서 사라져요.
+              <br />
+              링크로 다시 들어올 수 있어요
+            </>
+          }
+          confirmLabel="나가기"
+          onCancel={cancelLeave}
+          onConfirm={leave}
         />
       )}
     </main>
