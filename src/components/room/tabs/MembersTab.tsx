@@ -5,7 +5,7 @@ import beerIcon from "@/assets/images/icons/beer.png";
 import houseIcon from "@/assets/images/icons/house.png";
 import linkIcon from "@/assets/images/icons/link.png";
 import peanutIcon from "@/assets/images/icons/peanut.png";
-import raiseIcon from "@/assets/images/icons/raise.png";
+import personIcon from "@/assets/images/icons/person.png";
 import Switch from "@/components/common/Switch";
 import Tag from "@/components/common/Tag";
 import { formatDislikes, formatHome } from "@/components/profile/format";
@@ -155,7 +155,7 @@ export default function MembersTab({
                 </button>
               </li>
               <li className="flex h-[69px] items-center">
-                <IconCircle icon={raiseIcon} />
+                <IconCircle icon={personIcon} />
                 <span className="ml-3.5 flex-1 text-body font-bold text-gray-900">참석</span>
                 <Switch checked={me.attending} onChange={onToggleAttending} label="참석" />
               </li>
