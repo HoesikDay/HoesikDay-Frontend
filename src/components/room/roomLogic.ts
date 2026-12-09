@@ -4,6 +4,7 @@ import {
   format24h,
   formatDateChip,
 } from "@/components/create-meeting/format";
+import type { Place } from "@/components/create-meeting/types";
 
 import type {
   AvatarColor,
@@ -28,6 +29,31 @@ export const canAddCandidate = (room: Room) =>
 /** 후보를 지울 수 있는지: 방장은 전부, 번개에서는 내가 올린 것만 */
 export const canDeleteCandidate = (room: Room, addedBy: string) =>
   isHost(room) || (room.type === "flash" && addedBy === room.myId);
+
+/**
+ * 장소 후보 한 개 새로 만들기 (장소 탭 "후보 추가" 시트, 동네 가게 책갈피에서 같이 씀).
+ * TODO: POST /api/rooms/{roomId}/venue-candidates 로 바꾸기. 이동 시간·택시비는 서버가 계산
+ */
+export function newPlaceCandidate(
+  room: Room,
+  place: Place,
+  price: number | null = null,
+): PlaceCandidate {
+  const index = room.places.length;
+  return {
+    id: `pc-${Date.now()}`,
+    place,
+    price,
+    // 지금은 그럴듯한 숫자
+    fromOffice: 10 + index * 7,
+    myHome: 25 + index * 6,
+    avgHome: 50 + index * 3,
+    maxHome: 85 + index * 5,
+    taxi: 9000 + index * 2500,
+    voters: [],
+    addedBy: room.myId,
+  };
+}
 
 /* ── 탭 ─────────────────────────────── */
 

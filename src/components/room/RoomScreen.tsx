@@ -20,7 +20,14 @@ import type { Profile } from "@/types/profile";
 
 import LockedPreview from "./LockedPreview";
 import RoomHeader from "./RoomHeader";
-import { formatDateLong, isHost, canAddCandidate, roomTabs, tabsOf } from "./roomLogic";
+import {
+  canAddCandidate,
+  formatDateLong,
+  isHost,
+  newPlaceCandidate,
+  roomTabs,
+  tabsOf,
+} from "./roomLogic";
 import { RoomLoading, RoomNotFound } from "./RoomStatus";
 import { findRoom, getRoomSnapshot, leaveRoom, saveRoom, subscribeRooms } from "./roomStore";
 import RoomTabs from "./RoomTabs";
@@ -104,7 +111,8 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
 
   const goJoin = () => router.push(`/meetings/${room.id}/join`);
   const showRoute = (to: RouteDirection) => router.push(`/meetings/${room.id}/route?to=${to}`);
-  const comingSoon = () => showToast("준비 중인 화면이에요");
+  const showArea = (area: string) =>
+    router.push(`/meetings/${room.id}/area?name=${encodeURIComponent(area)}`);
   const closeSheet = useCallback(() => setSheet(null), []);
 
   const copy = (text: string, done: string) => {
@@ -168,28 +176,10 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
     }));
   };
   const addPlace = (place: Place) => {
-    update((current) => {
-      const index = current.places.length;
-      return {
-        ...current,
-        places: [
-          ...current.places,
-          {
-            id: `pc-${Date.now()}`,
-            place,
-            price: null,
-            // TODO: 이동 시간·택시비는 길찾기 API로 계산. 지금은 그럴듯한 숫자
-            fromOffice: 10 + index * 7,
-            myHome: 25 + index * 6,
-            avgHome: 50 + index * 3,
-            maxHome: 85 + index * 5,
-            taxi: 9000 + index * 2500,
-            voters: [],
-            addedBy: current.myId,
-          },
-        ],
-      };
-    });
+    update((current) => ({
+      ...current,
+      places: [...current.places, newPlaceCandidate(current, place)],
+    }));
     setSheet(null);
   };
   const deletePlace = (placeId: string) =>
@@ -319,7 +309,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
               myName={myName}
               onVote={votePlace}
               onDelete={deletePlace}
-              onShowArea={comingSoon}
+              onShowArea={showArea}
             />
           )}
           {tab === "confirm" && (
