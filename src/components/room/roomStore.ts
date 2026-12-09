@@ -12,13 +12,19 @@ import type { Room } from "./types";
  */
 const roomKey = (id: string) => `hoesikday:room:v1:${id}`;
 const CREATED_KEY = "hoesikday:created-rooms:v1";
+const DELETED_KEY = "hoesikday:deleted-rooms:v1";
 
 function loadCreatedRooms() {
   return loadSession<Room[]>(CREATED_KEY) ?? [];
 }
 
-/** 회식방 찾기: 방에서 바꾼 내용 → 방금 만든 방 → 확인용 목업 순서. 없으면 null (없는 회식) */
+function loadDeletedIds() {
+  return loadSession<string[]>(DELETED_KEY) ?? [];
+}
+
+/** 회식방 찾기: 방에서 바꾼 내용 → 방금 만든 방 → 확인용 목업 순서. 없거나 삭제했으면 null (없는 회식) */
 export function findRoom(id: string): Room | null {
+  if (loadDeletedIds().includes(id)) return null;
   return (
     loadSession<Room>(roomKey(id)) ??
     loadCreatedRooms().find((room) => room.id === id) ??
@@ -27,9 +33,48 @@ export function findRoom(id: string): Room | null {
   );
 }
 
+/* ── 화면이 방 데이터를 구독하는 부분 ──
+ * 회식방 화면은 다른 화면(회식 설정 등)에 갔다 와도 처음부터 다시 그려지지 않는다 (Next.js가 숨겨 뒀다 다시 보여줌).
+ * 그래서 화면이 방을 직접 들고 있지 않고 여기를 구독한다. 저장하면 구독 중인 화면이 새 값으로 다시 그려진다.
+ * 같은 방은 같은 객체를 돌려줘야 React가 "안 바뀌었다"고 알 수 있어서, 읽은 방을 메모리에 담아 둔다 */
+const cache = new Map<string, Room | null>();
+const listeners = new Set<() => void>();
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeRooms(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** 지금 방 데이터 (useSyncExternalStore용). 처음 한 번만 저장소에서 읽는다 */
+export function getRoomSnapshot(id: string): Room | null {
+  if (!cache.has(id)) cache.set(id, findRoom(id));
+  return cache.get(id) ?? null;
+}
+
 /** 방에서 바꾼 내용 저장 */
 export function saveRoom(room: Room) {
   saveSession(roomKey(room.id), room);
+  cache.set(room.id, room);
+  notify();
+}
+
+/** 회식 삭제 (방장). 이후 이 방은 "없는 회식"으로 보인다 (TODO: DELETE /api/rooms/{id}) */
+export function deleteRoom(id: string) {
+  saveSession(DELETED_KEY, [...loadDeletedIds(), id]);
+  cache.set(id, null);
+  notify();
+}
+
+/** 회식방 나가기 (참석자). 다시 들어오면 참여 전 화면부터 (TODO: DELETE /api/rooms/{id}/members/me) */
+export function leaveRoom(id: string) {
+  const room = findRoom(id);
+  if (room) saveRoom({ ...room, joined: false });
 }
 
 /** 참여 정보 입력을 마치면 참여한 방으로 표시 */
@@ -84,6 +129,8 @@ export function saveCreatedRoom(
       { name: "강남", fromOffice: 12, avgHome: 54 },
       { name: "역삼", fromOffice: 11, avgHome: 55 },
       { name: "선릉", fromOffice: 9, avgHome: 57 },
+      { name: "교대", fromOffice: 16, avgHome: 58 },
+      { name: "삼성", fromOffice: 14, avgHome: 60 },
     ],
     confirmed: null,
   };

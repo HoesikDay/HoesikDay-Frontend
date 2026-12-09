@@ -28,8 +28,10 @@ interface MeetingListProps {
   /** 버튼이 드러나 있는 완료 회식 id (한 번에 하나만) */
   openRowId: string | null;
   onOpenRowChange: (id: string | null) => void;
-  /** 완료 회식 정리: 방장은 삭제, 참석자는 나가기 */
+  /** 완료 회식 정리 버튼: 방장은 삭제, 참석자는 나가기 (확인창을 띄운다) */
   onRemove: (meeting: MeetingSummary) => void;
+  /** 확인창에서 확인해서 사라지는 중인 회식 id */
+  removingId: string | null;
 }
 
 export default function MeetingList({
@@ -38,6 +40,7 @@ export default function MeetingList({
   openRowId,
   onOpenRowChange,
   onRemove,
+  removingId,
 }: MeetingListProps) {
   if (meetings.length === 0) {
     return (
@@ -77,6 +80,7 @@ export default function MeetingList({
                     <SwipeableRow
                       actionLabel={meeting.role === "host" ? "삭제" : "나가기"}
                       onAction={() => onRemove(meeting)}
+                      isRemoving={removingId === meeting.id}
                       isOpen={openRowId === meeting.id}
                       onOpenChange={(open) => onOpenRowChange(open ? meeting.id : null)}
                     >

@@ -73,6 +73,8 @@ export interface Room {
   duration: Duration;
   /** 1인 예산 (공식 회식만). 없으면 null */
   budget: number | null;
+  /** "안 돼요" 익명 (공식 회식만, 회식 설정 토글). 없으면 꺼짐 */
+  anonymous?: boolean;
   /** 내 막차 출발 시각 (가는 길 요약에 씀). 예) "00:10" */
   lastTrain: string;
   members: RoomMember[];

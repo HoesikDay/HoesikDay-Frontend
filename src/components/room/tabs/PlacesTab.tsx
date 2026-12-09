@@ -19,6 +19,9 @@ import {
 } from "../roomLogic";
 import type { PlaceCandidate, Room } from "../types";
 
+/** 추천 동네는 최대 5곳까지 옆으로 밀어서 본다 */
+const MAX_AREAS = 5;
+
 const sortOptions: { value: PlaceSort; label: string }[] = [
   { value: "votes", label: "투표순" },
   { value: "home", label: "귀가 편한 순" },
@@ -52,7 +55,7 @@ export default function PlacesTab({
     <div className="pt-[25px]">
       <h2 className="px-6 text-title2 text-gray-900">여기서 모이면 공평해요</h2>
       <ul className="mt-3.5 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {room.areas.map((area, index) => (
+        {room.areas.slice(0, MAX_AREAS).map((area, index) => (
           <li key={area.name} className="shrink-0 snap-start">
             <button
               type="button"

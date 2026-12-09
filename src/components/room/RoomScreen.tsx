@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import logoutIcon from "@/assets/icons/logout.svg";
 import settingsIcon from "@/assets/icons/settings.svg";
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
+import { LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Toast, { useToast } from "@/components/common/Toast";
 import AddPlaceSheet from "@/components/create-meeting/sheets/AddPlaceSheet";
@@ -19,9 +20,16 @@ import type { Profile } from "@/types/profile";
 
 import LockedPreview from "./LockedPreview";
 import RoomHeader from "./RoomHeader";
-import { formatDateLong, isHost, canAddCandidate, roomTabs, tabsOf } from "./roomLogic";
+import {
+  canAddCandidate,
+  formatDateLong,
+  isHost,
+  newPlaceCandidate,
+  roomTabs,
+  tabsOf,
+} from "./roomLogic";
 import { RoomLoading, RoomNotFound } from "./RoomStatus";
-import { findRoom, saveRoom } from "./roomStore";
+import { findRoom, getRoomSnapshot, leaveRoom, saveRoom, subscribeRooms } from "./roomStore";
 import RoomTabs from "./RoomTabs";
 import ConfirmSheet from "./sheets/ConfirmSheet";
 import DateWheelSheet from "./sheets/DateWheelSheet";
@@ -60,9 +68,16 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [room, setRoom] = useState(initial);
+  // 방 데이터는 roomStore를 구독해서 읽는다. 회식 설정에서 이름·시간을 바꾸고 돌아와도 바로 반영된다
+  const room =
+    useSyncExternalStore(
+      subscribeRooms,
+      () => getRoomSnapshot(initial.id),
+      () => null,
+    ) ?? initial;
   const [profile, setProfile] = useState<Profile>(() => loadProfile() ?? emptyProfile);
   const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [toast, showToast] = useToast(justJoined ? "회식에 참여했어요" : null);
 
   const tabParam = searchParams.get("tab") as RoomTab | null;
@@ -77,13 +92,8 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   const hostName = room.members.find((member) => member.id === room.hostId)?.name ?? "방장";
   const inviteUrl = `${window.location.origin}/meetings/${room.id}`;
 
-  /** 방 바꾸기 + 저장 (TODO: 투표·추가·확정 API로 바꾸기) */
-  const update = (change: (current: Room) => Room) =>
-    setRoom((current) => {
-      const next = change(current);
-      saveRoom(next);
-      return next;
-    });
+  /** 방 바꾸기 + 저장. 저장하면 구독 중인 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기) */
+  const update = (change: (current: Room) => Room) => saveRoom(change(room));
 
   const updateProfile = (patch: Partial<Profile>) => {
     const next = { ...profile, ...patch };
@@ -101,7 +111,8 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
 
   const goJoin = () => router.push(`/meetings/${room.id}/join`);
   const showRoute = (to: RouteDirection) => router.push(`/meetings/${room.id}/route?to=${to}`);
-  const comingSoon = () => showToast("준비 중인 화면이에요");
+  const showArea = (area: string) =>
+    router.push(`/meetings/${room.id}/area?name=${encodeURIComponent(area)}`);
   const closeSheet = useCallback(() => setSheet(null), []);
 
   const copy = (text: string, done: string) => {
@@ -165,28 +176,10 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
     }));
   };
   const addPlace = (place: Place) => {
-    update((current) => {
-      const index = current.places.length;
-      return {
-        ...current,
-        places: [
-          ...current.places,
-          {
-            id: `pc-${Date.now()}`,
-            place,
-            price: null,
-            // TODO: 이동 시간·택시비는 길찾기 API로 계산. 지금은 그럴듯한 숫자
-            fromOffice: 10 + index * 7,
-            myHome: 25 + index * 6,
-            avgHome: 50 + index * 3,
-            maxHome: 85 + index * 5,
-            taxi: 9000 + index * 2500,
-            voters: [],
-            addedBy: current.myId,
-          },
-        ],
-      };
-    });
+    update((current) => ({
+      ...current,
+      places: [...current.places, newPlaceCandidate(current, place)],
+    }));
     setSheet(null);
   };
   const deletePlace = (placeId: string) =>
@@ -226,11 +219,17 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
     );
   }
 
-  // 오른쪽 위: 방장은 설정, 참석자는 나가기 (TODO: 회식 설정·나가기 화면은 다음 이슈)
+  const leave = () => {
+    leaveRoom(room.id);
+    router.replace("/");
+  };
+  const cancelLeave = useCallback(() => setConfirmingLeave(false), []);
+
+  // 오른쪽 위: 방장은 회식 설정, 참석자는 나가기 확인창 (방장은 나갈 수 없고 설정에서 삭제한다)
   const headerAction = !room.joined ? undefined : host ? (
     <button
       type="button"
-      onClick={comingSoon}
+      onClick={() => router.push(`/meetings/${room.id}/settings`)}
       aria-label="회식 설정"
       className="flex size-10 items-center justify-center"
     >
@@ -239,7 +238,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   ) : (
     <button
       type="button"
-      onClick={comingSoon}
+      onClick={() => setConfirmingLeave(true)}
       aria-label="회식방 나가기"
       className="flex size-10 items-center justify-center"
     >
@@ -310,7 +309,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
               myName={myName}
               onVote={votePlace}
               onDelete={deletePlace}
-              onShowArea={comingSoon}
+              onShowArea={showArea}
             />
           )}
           {tab === "confirm" && (
@@ -359,6 +358,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
           }}
         />
       )}
+      {confirmingLeave && <LeaveMeetingDialog onCancel={cancelLeave} onConfirm={leave} />}
     </main>
   );
 }
