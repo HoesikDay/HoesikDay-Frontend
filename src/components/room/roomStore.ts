@@ -129,6 +129,8 @@ export function saveCreatedRoom(
       { name: "강남", fromOffice: 12, avgHome: 54 },
       { name: "역삼", fromOffice: 11, avgHome: 55 },
       { name: "선릉", fromOffice: 9, avgHome: 57 },
+      { name: "교대", fromOffice: 16, avgHome: 58 },
+      { name: "삼성", fromOffice: 14, avgHome: 60 },
     ],
     confirmed: null,
   };

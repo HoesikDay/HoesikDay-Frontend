@@ -76,6 +76,8 @@ const officialAreas: AreaRecommendation[] = [
   { name: "강남", fromOffice: 12, avgHome: 54 },
   { name: "역삼", fromOffice: 11, avgHome: 55 },
   { name: "선릉", fromOffice: 9, avgHome: 57 },
+  { name: "교대", fromOffice: 16, avgHome: 58 },
+  { name: "삼성", fromOffice: 14, avgHome: 60 },
 ];
 
 const officialPlaces = (): PlaceCandidate[] => [
@@ -267,6 +269,8 @@ function flashRoom(id: string, overrides: Partial<Room>): Room {
       { name: "강남", fromOffice: 12, avgHome: 49 },
       { name: "역삼", fromOffice: 11, avgHome: 49 },
       { name: "사당", fromOffice: 20, avgHome: 51 },
+      { name: "교대", fromOffice: 16, avgHome: 53 },
+      { name: "선릉", fromOffice: 9, avgHome: 56 },
     ],
     confirmed: { dateId: "fd1", placeId: "fpc1" },
     ...overrides,
