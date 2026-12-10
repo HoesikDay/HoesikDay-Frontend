@@ -10,9 +10,3 @@ export const mockOfficeAddress: Address = {
   dong: "역삼동",
   buildingName: "강남파이낸스센터",
 };
-
-/** 검색어가 들어 있는 항목만 (공백 무시). 가게 검색 목업에서 쓴다 */
-export function matches(text: string, query: string) {
-  const keyword = query.replace(/\s/g, "");
-  return keyword.length > 0 && text.replace(/\s/g, "").includes(keyword);
-}

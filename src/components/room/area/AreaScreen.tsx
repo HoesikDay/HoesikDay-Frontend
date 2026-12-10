@@ -9,20 +9,15 @@ import bookmarkFilledIcon from "@/assets/icons/bookmark-filled.svg";
 import chevronLeft from "@/assets/icons/chevron-left.svg";
 import SearchInput from "@/components/common/SearchInput";
 import Toast, { useToast } from "@/components/common/Toast";
-import { placeCategories } from "@/components/create-meeting/mockData";
-import type { PlaceCategory } from "@/components/create-meeting/types";
+import { formatDistance } from "@/components/create-meeting/format";
+import { placeCategories, type PlaceCategory } from "@/components/create-meeting/types";
 import { useIsClient } from "@/hooks/useIsClient";
 
 import { canAddCandidate, formatWon, newPlaceCandidate } from "../roomLogic";
 import { RoomLoading, RoomNotFound } from "../RoomStatus";
 import { findRoom, getRoomSnapshot, saveRoom, subscribeRooms } from "../roomStore";
 import type { Room } from "../types";
-import {
-  categoryStyle,
-  formatDistance,
-  mockAreaRestaurants,
-  type AreaRestaurant,
-} from "./areaRestaurants";
+import { categoryStyle, mockAreaRestaurants, type AreaRestaurant } from "./areaRestaurants";
 
 /**
  * /meetings/[id]/area?name=강남 — 동네 가게 보기 (Figma 08-01 ~ 08-04).

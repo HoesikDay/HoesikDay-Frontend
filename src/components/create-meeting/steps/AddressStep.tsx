@@ -11,9 +11,9 @@ import { addressDetail } from "@/types/location";
 import type { CompanyAddress } from "../types";
 
 const searchHints = [
-  { label: "도로명 + 건물번호", example: "테헤란로 80-14" },
-  { label: "도로명", example: "양화로" },
-  { label: "동 이름", example: "정자동" },
+  { label: "도로명 + 건물번호", example: "국회대로70길 19" },
+  { label: "도로명", example: "국회대로70길" },
+  { label: "동 이름", example: "여의도동" },
 ];
 
 /**

@@ -40,11 +40,6 @@ export const categoryStyle: Record<PlaceCategory, { icon: StaticImageData; bg: s
   기타: { icon: dishIcon, bg: "bg-gray-100" },
 };
 
-/** 350 → "350m", 1200 → "1.2km" */
-export function formatDistance(meters: number) {
-  return meters < 1000 ? `${meters}m` : `${(meters / 1000).toFixed(1)}km`;
-}
-
 // TODO: API 연동 때 이 목업 대신 #35 동네 가게 보기를 부른다 (query·category·page)
 const templates: Omit<AreaRestaurant, "id" | "nearestStation">[] = [
   {
