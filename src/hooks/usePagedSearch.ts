@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { errorMessage } from "@/lib/api";
+import { toSearchQuery } from "@/lib/searchQuery";
 
 import { useDebouncedValue } from "./useDebouncedValue";
 
@@ -22,6 +23,7 @@ interface SearchResult<T> extends SearchPage<T> {
 /**
  * 페이지가 나뉜 검색 (주소·가게 공용).
  * - 입력이 300ms 멈추면 검색하고, minLength보다 짧으면 부르지 않는다
+ * - 끝에 덜 친 자음·모음은 빼고 검색한다 ("곱ㅊ"이면 "곱")
  * - 새 검색어 결과가 올 때까지는 이전 결과를 그대로 보여 줘서 목록이 깜빡이지 않는다
  * - loadMore로 다음 페이지를 이어 붙인다
  *
@@ -37,7 +39,7 @@ export function usePagedSearch<T>(
   minLength: number,
   fetchPage: (query: string, page: number) => Promise<SearchPage<T>>,
 ) {
-  const trimmed = keyword.trim();
+  const trimmed = toSearchQuery(keyword);
   const query = useDebouncedValue(trimmed);
   const enabled = query.length >= minLength;
 

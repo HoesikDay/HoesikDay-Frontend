@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { errorMessage } from "@/lib/api";
 import { searchStations } from "@/lib/locationApi";
+import { toSearchQuery } from "@/lib/searchQuery";
 import type { Station } from "@/types/location";
 
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -17,7 +18,7 @@ interface SearchResult {
  * status는 useAddressSearch와 같다 (idle / searching / done)
  */
 export function useStationSearch(keyword: string) {
-  const trimmed = keyword.trim();
+  const trimmed = toSearchQuery(keyword);
   const query = useDebouncedValue(trimmed);
 
   const [result, setResult] = useState<SearchResult | null>(null);
