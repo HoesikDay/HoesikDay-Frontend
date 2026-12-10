@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { CtaButton } from "@/components/common/BottomCta";
 import StepLayout from "@/components/common/StepLayout";
@@ -17,6 +17,7 @@ import {
   subscribeFinished,
 } from "./draftStorage";
 import { toDateKey } from "./format";
+import { fetchSavedOffice } from "./savedOffice";
 import AddPlaceSheet from "./sheets/AddPlaceSheet";
 import TimeWheelSheet from "./sheets/TimeWheelSheet";
 import AddressStep from "./steps/AddressStep";
@@ -142,6 +143,20 @@ function CreateMeetingFlow() {
     setSheet(null);
   }
 
+  // 지난번 회사 주소를 미리 채운다. 그사이 직접 고르거나 지웠으면 건드리지 않는다
+  const addressTouched = useRef(false);
+  useEffect(() => {
+    let ignore = false;
+    addressTouched.current = false;
+    fetchSavedOffice().then((office) => {
+      if (ignore || !office || addressTouched.current) return;
+      setDraft((current) => (current.address ? current : { ...current, address: office }));
+    });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   // 입력값이 바뀔 때마다 저장
   useEffect(() => {
     saveDraft({ pickedType, draft });
@@ -219,7 +234,13 @@ function CreateMeetingFlow() {
             </CtaButton>
           }
         >
-          <AddressStep address={draft.address} onChange={(address) => update({ address })} />
+          <AddressStep
+            address={draft.address}
+            onChange={(address) => {
+              addressTouched.current = true;
+              update({ address });
+            }}
+          />
         </StepLayout>
       )}
 
