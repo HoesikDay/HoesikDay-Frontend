@@ -5,7 +5,7 @@ import type { Profile } from "@/types/profile";
  * localStorage는 탭을 닫아도 남아서, 다음 회식에 "지난번 정보로 참여할까요?"를 보여줄 수 있다.
  * TODO: 저장 API(PATCH /users/me)가 생기면 서버에도 저장 (별도 이슈)
  */
-const STORAGE_KEY = "hoesikday:profile:v1";
+const STORAGE_KEY = "hoesikday:profile:v2";
 
 export const emptyProfile: Profile = {
   name: "",

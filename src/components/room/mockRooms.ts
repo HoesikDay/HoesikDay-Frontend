@@ -1,4 +1,4 @@
-import { mockAddresses } from "@/lib/mockLocations";
+import { mockOfficeAddress } from "@/lib/mockLocations";
 
 import type { AreaRecommendation, PlaceCandidate, Room, RoomMember } from "./types";
 
@@ -128,7 +128,7 @@ function officialRoom(id: string, overrides: Partial<Room>): Room {
     myId: "me",
     hostId: "me",
     joined: true,
-    office: mockAddresses[0],
+    office: mockOfficeAddress,
     startMinutes: 19 * 60,
     duration: "2.5h",
     budget: 50000,
@@ -224,7 +224,7 @@ function flashRoom(id: string, overrides: Partial<Room>): Room {
     myId: "me",
     hostId: "park",
     joined: true,
-    office: mockAddresses[0],
+    office: mockOfficeAddress,
     startMinutes: 19 * 60 + 30,
     duration: "3h",
     budget: null,

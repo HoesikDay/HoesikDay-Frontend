@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import AddressResultList from "@/components/common/AddressResultList";
 import BottomSheet from "@/components/common/BottomSheet";
+import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
-import { searchAddresses } from "@/lib/mockLocations";
+import { useAddressSearch } from "@/hooks/useAddressSearch";
 import type { Address } from "@/types/location";
 
 /**
@@ -22,10 +23,9 @@ export default function OfficeAddressSheet({
   onClose: () => void;
   onSelect: (address: Address) => void;
 }) {
-  // "서울 강남구 테헤란로 28" → "테헤란로" (도로명만 남겨서 근처 주소가 같이 나오게)
-  const [query, setQuery] = useState(() => initial.road.split(" ").at(-2) ?? initial.dong);
-  const keyword = query.trim();
-  const results = searchAddresses(keyword);
+  // "서울특별시 강남구 테헤란로 152" → "테헤란로" (도로명만 남겨서 근처 주소가 같이 나오게)
+  const [query, setQuery] = useState(() => initial.roadAddress.split(" ").at(-2) ?? initial.dong);
+  const search = useAddressSearch(query);
 
   return (
     <BottomSheet onClose={onClose} label="회사 주소 변경" fullHeight>
@@ -40,14 +40,19 @@ export default function OfficeAddressSheet({
           autoFocus
         />
       </div>
-      {keyword && results.length === 0 && (
-        <p className="mt-10 text-center text-sub text-gray-500">검색 결과가 없어요</p>
-      )}
+      <SearchFeedback
+        status={search.status}
+        error={search.error}
+        guide={search.guide}
+        empty={search.addresses.length === 0}
+      />
       <AddressResultList
-        results={results}
-        query={keyword}
+        results={search.addresses}
+        query={query.trim()}
         onSelect={onSelect}
-        selectedId={initial.id}
+        selectedKey={initial.addressKey}
+        hasNext={search.hasNext}
+        onLoadMore={search.loadMore}
       />
     </BottomSheet>
   );

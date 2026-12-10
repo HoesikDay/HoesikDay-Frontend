@@ -1,8 +1,12 @@
 import type { Address, Station } from "./location";
 
-/** 집 위치: 주소로 찾기 또는 가까운 역만 */
+/**
+ * 집 위치: 주소로 찾기 또는 가까운 역만.
+ * 주소면 고른 직후 불러온 가까운 역(10km 안에 없으면 null)을 같이 들고 있는다
+ */
 export type HomeLocation =
-  { type: "address"; address: Address } | { type: "station"; station: Station };
+  | { type: "address"; address: Address; nearestStation: Station | null }
+  | { type: "station"; station: Station };
 
 /** 못 먹는 음식 칩. "없어요"는 다른 칩과 같이 고를 수 없다 */
 export const foodTags = [
