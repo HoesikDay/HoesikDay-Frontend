@@ -26,6 +26,7 @@ export default function EditProfileScreen({
   initial,
   inviter,
   submitLabel,
+  submitting = false,
   onBack,
   onSubmit,
 }: {
@@ -33,6 +34,8 @@ export default function EditProfileScreen({
   /** 참여하는 회식의 초대한 사람. 있으면 회사 줄을 보여준다 */
   inviter?: { name: string; office: Address };
   submitLabel: string;
+  /** 저장 요청을 보내는 중. 두 번 누르지 못하게 하단 버튼을 끈다 */
+  submitting?: boolean;
   onBack: () => void;
   onSubmit: (profile: Profile, office: Address | null) => void;
 }) {
@@ -92,7 +95,10 @@ export default function EditProfileScreen({
       </div>
 
       <BottomCtaBar>
-        <CtaButton disabled={!profile.name.trim()} onClick={() => onSubmit(profile, office)}>
+        <CtaButton
+          disabled={!profile.name.trim() || submitting}
+          onClick={() => onSubmit(profile, office)}
+        >
           {submitLabel}
         </CtaButton>
       </BottomCtaBar>

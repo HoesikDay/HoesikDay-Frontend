@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import Toast, { useToast } from "@/components/common/Toast";
 import { errorMessage } from "@/lib/api";
-import { toProfile } from "@/lib/profileMapper";
-import { getToken } from "@/lib/token";
-import { getMyInfo } from "@/lib/userApi";
+import { toMyInfoRequest, toProfile } from "@/lib/profileMapper";
+import { getToken, setToken } from "@/lib/token";
+import { createUser, getMyInfo } from "@/lib/userApi";
 import type { Profile } from "@/types/profile";
 
 import EditProfileScreen from "./EditProfileScreen";
@@ -22,6 +23,16 @@ type LoadState =
 async function fetchProfile(): Promise<Profile> {
   if (!getToken()) return loadProfile() ?? emptyProfile;
   return toProfile(await getMyInfo());
+}
+
+/** 서버에 저장. 토큰이 없으면 사용자를 만들고 토큰을 이 기기에 저장한다 */
+async function storeProfile(profile: Profile) {
+  if (!getToken()) {
+    const { token } = await createUser(toMyInfoRequest(profile));
+    setToken(token);
+  }
+  // 아직 서버와 연결하지 않은 화면(회식 참여, 회식방, 가는 길)이 읽도록 이 기기에도 남긴다
+  saveProfile(profile);
 }
 
 /**
@@ -63,15 +74,40 @@ export default function MyInfoScreen() {
 }
 
 function MyInfoForm({ initial, onDone }: { initial: Profile; onDone: () => void }) {
+  const [submitting, setSubmitting] = useState(false);
+  const [toast, showToast] = useToast();
+
+  // 저장하는 사이 뒤로 나갔으면, 저장이 끝났을 때 한 번 더 뒤로 가지 않게 한다
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  const submit = async (profile: Profile) => {
+    setSubmitting(true);
+    try {
+      await storeProfile(profile);
+      if (isOpen.current) onDone();
+    } catch (error) {
+      // 입력한 내용은 그대로 두고 이유만 알려 준다
+      showToast(errorMessage(error));
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <EditProfileScreen
-      initial={initial}
-      submitLabel="저장하기"
-      onBack={onDone}
-      onSubmit={(profile) => {
-        saveProfile(profile);
-        onDone();
-      }}
-    />
+    <>
+      <EditProfileScreen
+        initial={initial}
+        submitLabel="저장하기"
+        submitting={submitting}
+        onBack={onDone}
+        onSubmit={submit}
+      />
+      <Toast message={toast} />
+    </>
   );
 }
