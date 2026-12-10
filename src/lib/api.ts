@@ -72,6 +72,11 @@ export function isRoomNotFound(error: unknown) {
   return error instanceof ApiError && error.code === "ROOM_404";
 }
 
+/** 이미 참여한 회식에 다시 참여하려 해서 회식방으로 보내면 되는 에러인지 */
+export function isAlreadyJoined(error: unknown) {
+  return error instanceof ApiError && error.code === "ROOM_409";
+}
+
 /** 사용자에게 보여 줄 문구. ApiError가 아니면 기본 안내 문구 */
 export function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : FALLBACK_MESSAGE;
