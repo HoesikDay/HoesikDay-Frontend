@@ -13,6 +13,12 @@ export interface Address {
   buildingName: string | null;
 }
 
+/**
+ * 집 주소. 검색해서 고른 주소(Address)도 넣을 수 있고,
+ * 서버에 저장된 내 정보에서 온 주소는 동·건물 이름이 없어서 null이다
+ */
+export type HomeAddress = Omit<Address, "dong"> & { dong: string | null };
+
 export type Region = "SEOUL" | "GYEONGGI" | "INCHEON";
 
 /** 지하철역. GET /api/stations 응답과 같은 이름을 쓴다 */
@@ -32,11 +38,14 @@ export const stationLabel = (station: Pick<Station, "name">) => `${station.name}
 
 /**
  * 주소 아래 작은 줄. 가까운 역을 알면 "정자동 · 정자역", 아니면 건물 이름 "역삼동 · 강남파이낸스센터".
- * 둘 다 없으면 동만
+ * 모르는 값은 뺀다
  */
-export function addressDetail(address: Address, nearestStation?: Station | null) {
+export function addressDetail(
+  address: Pick<HomeAddress, "dong" | "buildingName">,
+  nearestStation?: Station | null,
+) {
   const extra = nearestStation ? stationLabel(nearestStation) : address.buildingName;
-  return extra ? `${address.dong} · ${extra}` : address.dong;
+  return [address.dong, extra].filter(Boolean).join(" · ");
 }
 
 /** 역 아래 작은 줄. 예) 서울 · 2호선, 신분당선 */

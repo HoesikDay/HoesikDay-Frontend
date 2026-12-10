@@ -3,7 +3,8 @@ import type { Profile } from "@/types/profile";
 /**
  * 내 정보를 이 기기(localStorage)에 저장한다.
  * localStorage는 탭을 닫아도 남아서, 다음 회식에 "지난번 정보로 참여할까요?"를 보여줄 수 있다.
- * TODO: 저장 API(PATCH /users/me)가 생기면 서버에도 저장 (별도 이슈)
+ * 내 정보 화면(/me)은 서버에 저장하고 여기에도 남긴다.
+ * TODO: 회식 참여·회식방·가는 길도 서버의 내 정보를 쓰게 되면 지운다
  */
 const STORAGE_KEY = "hoesikday:profile:v2";
 

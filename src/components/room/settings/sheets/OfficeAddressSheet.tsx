@@ -11,7 +11,7 @@ import type { Address } from "@/types/location";
 
 /**
  * 회식 설정 · 회사 주소 시트 (Figma 11-03).
- * 지금 회사 주소의 도로명으로 미리 검색해 두고, 지금 주소는 보라색으로 표시한다.
+ * 빈 검색창으로 시작하고, 지금 주소가 결과에 있으면 보라색으로 표시한다.
  * 결과를 누르면 바로 바뀌고 닫힌다
  */
 export default function OfficeAddressSheet({
@@ -23,8 +23,7 @@ export default function OfficeAddressSheet({
   onClose: () => void;
   onSelect: (address: Address) => void;
 }) {
-  // "서울특별시 강남구 테헤란로 152" → "테헤란로" (도로명만 남겨서 근처 주소가 같이 나오게)
-  const [query, setQuery] = useState(() => initial.roadAddress.split(" ").at(-2) ?? initial.dong);
+  const [query, setQuery] = useState("");
   const search = useAddressSearch(query);
 
   return (

@@ -30,9 +30,6 @@ export default function OfficeField({
   searching: boolean;
   onSearchingChange: (searching: boolean) => void;
 }) {
-  // 처음부터 검색 중이면(내 정보 수정 시트) 지금 회사의 동 이름으로 미리 검색해 둔다
-  const [startedSearching] = useState(searching);
-
   const pick = (office: Address | null) => {
     onChange(office);
     onSearchingChange(false);
@@ -59,26 +56,18 @@ export default function OfficeField({
     );
   }
 
-  return (
-    <OfficeSearch
-      initialQuery={startedSearching ? (value ?? inviter.office).dong : ""}
-      selectedKey={value?.addressKey}
-      onPick={pick}
-    />
-  );
+  return <OfficeSearch selectedKey={value?.addressKey} onPick={pick} />;
 }
 
 /** 회사 주소 검색. 검색 결과 맨 아래에 "초대한 사람과 같은 회사예요"(null 고르기) */
 function OfficeSearch({
-  initialQuery,
   selectedKey,
   onPick,
 }: {
-  initialQuery: string;
   selectedKey?: string;
   onPick: (office: Address | null) => void;
 }) {
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] = useState("");
   const search = useAddressSearch(query);
 
   return (
