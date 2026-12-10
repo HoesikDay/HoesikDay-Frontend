@@ -69,3 +69,24 @@ function toHomeRequest(
     homeAddressKey: home.address.addressKey,
   };
 }
+
+/** 바뀐 항목만 골라 수정 요청으로 만든다. 바뀐 게 없으면 {} */
+export function toMyInfoChanges(before: Profile, after: Profile): Partial<MyInfoRequest> {
+  const prev = toMyInfoRequest(before);
+  const next = toMyInfoRequest(after);
+  const changes: Partial<MyInfoRequest> = {};
+
+  if (prev.name !== next.name) changes.name = next.name;
+  if (prev.dietTags.join() !== next.dietTags.join()) changes.dietTags = next.dietTags;
+  if (prev.dietNote !== next.dietNote) changes.dietNote = next.dietNote;
+  if (prev.drinks !== next.drinks) changes.drinks = next.drinks;
+  // 주소는 도로명과 addressKey를 꼭 같이 보내야 해서 집은 한 묶음으로 비교한다
+  if (
+    prev.homeStationId !== next.homeStationId ||
+    prev.homeRoadAddress !== next.homeRoadAddress ||
+    prev.homeAddressKey !== next.homeAddressKey
+  ) {
+    Object.assign(changes, toHomeRequest(after.home));
+  }
+  return changes;
+}

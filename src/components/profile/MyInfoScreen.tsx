@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 
 import Toast, { useToast } from "@/components/common/Toast";
 import { errorMessage } from "@/lib/api";
-import { toMyInfoRequest, toProfile } from "@/lib/profileMapper";
+import { toMyInfoChanges, toMyInfoRequest, toProfile } from "@/lib/profileMapper";
 import { getToken, setToken } from "@/lib/token";
-import { createUser, getMyInfo } from "@/lib/userApi";
+import { createUser, getMyInfo, updateMyInfo } from "@/lib/userApi";
 import type { Profile } from "@/types/profile";
 
 import EditProfileScreen from "./EditProfileScreen";
@@ -25,9 +25,16 @@ async function fetchProfile(): Promise<Profile> {
   return toProfile(await getMyInfo());
 }
 
-/** 서버에 저장. 토큰이 없으면 사용자를 만들고 토큰을 이 기기에 저장한다 */
-async function storeProfile(profile: Profile) {
-  if (!getToken()) {
+/**
+ * 서버에 저장.
+ * - 토큰이 없으면 사용자를 만들고 토큰을 이 기기에 저장한다
+ * - 토큰이 있으면 처음 불러온 값(initial)과 비교해 바뀐 항목만 보낸다. 바뀐 게 없으면 부르지 않는다
+ */
+async function storeProfile(initial: Profile, profile: Profile) {
+  if (getToken()) {
+    const changes = toMyInfoChanges(initial, profile);
+    if (Object.keys(changes).length > 0) await updateMyInfo(changes);
+  } else {
     const { token } = await createUser(toMyInfoRequest(profile));
     setToken(token);
   }
@@ -89,7 +96,7 @@ function MyInfoForm({ initial, onDone }: { initial: Profile; onDone: () => void 
   const submit = async (profile: Profile) => {
     setSubmitting(true);
     try {
-      await storeProfile(profile);
+      await storeProfile(initial, profile);
       if (isOpen.current) onDone();
     } catch (error) {
       // 입력한 내용은 그대로 두고 이유만 알려 준다
