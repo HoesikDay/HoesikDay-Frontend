@@ -13,6 +13,7 @@ import {
   formatKoreanTime,
 } from "@/components/create-meeting/format";
 import { useIsClient } from "@/hooks/useIsClient";
+import { addressDetail } from "@/types/location";
 
 import { formatWon, isHost } from "../roomLogic";
 import { RoomLoading, RoomNotFound } from "../RoomStatus";
@@ -93,8 +94,8 @@ function SettingsView({ initial }: { initial: Room }) {
         <SettingRow label="회식 이름" value={room.name} onChange={() => setSheet("name")} />
         <SettingRow
           label="회사 주소"
-          value={room.office.road}
-          sub={`${room.office.dong} · ${room.office.walk}`}
+          value={room.office.roadAddress}
+          sub={addressDetail(room.office)}
           onChange={() => setSheet("office")}
           last
         />

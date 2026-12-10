@@ -10,8 +10,8 @@ import type { Room } from "./types";
  * - 투표·후보 추가·확정처럼 방 안에서 바꾼 내용 (새로고침해도 남게)
  * TODO: 회식 조회·투표·확정 API가 생기면 이 파일 대신 API를 부른다
  */
-const roomKey = (id: string) => `hoesikday:room:v1:${id}`;
-const CREATED_KEY = "hoesikday:created-rooms:v1";
+const roomKey = (id: string) => `hoesikday:room:v2:${id}`;
+const CREATED_KEY = "hoesikday:created-rooms:v2";
 const DELETED_KEY = "hoesikday:deleted-rooms:v1";
 
 function loadCreatedRooms() {

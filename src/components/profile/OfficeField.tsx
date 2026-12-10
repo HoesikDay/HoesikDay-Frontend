@@ -3,8 +3,9 @@
 import { useState } from "react";
 
 import AddressResultList from "@/components/common/AddressResultList";
+import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
-import { searchAddresses } from "@/lib/mockLocations";
+import { useAddressSearch } from "@/hooks/useAddressSearch";
 import type { Address } from "@/types/location";
 
 import AddressCard from "./AddressCard";
@@ -30,7 +31,7 @@ export default function OfficeField({
   onSearchingChange: (searching: boolean) => void;
 }) {
   // 처음부터 검색 중이면(내 정보 수정 시트) 지금 회사의 동 이름으로 미리 검색해 둔다
-  const [query, setQuery] = useState(() => (searching ? (value ?? inviter.office).dong : ""));
+  const [startedSearching] = useState(searching);
 
   const pick = (office: Address | null) => {
     onChange(office);
@@ -58,8 +59,27 @@ export default function OfficeField({
     );
   }
 
-  const keyword = query.trim();
-  const results = searchAddresses(keyword);
+  return (
+    <OfficeSearch
+      initialQuery={startedSearching ? (value ?? inviter.office).dong : ""}
+      selectedKey={value?.addressKey}
+      onPick={pick}
+    />
+  );
+}
+
+/** 회사 주소 검색. 검색 결과 맨 아래에 "초대한 사람과 같은 회사예요"(null 고르기) */
+function OfficeSearch({
+  initialQuery,
+  selectedKey,
+  onPick,
+}: {
+  initialQuery: string;
+  selectedKey?: string;
+  onPick: (office: Address | null) => void;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const search = useAddressSearch(query);
 
   return (
     <div>
@@ -70,18 +90,23 @@ export default function OfficeField({
         aria-label="회사 주소 검색"
         autoFocus
       />
-      {keyword && results.length === 0 && (
-        <p className="mt-10 text-center text-sub text-gray-500">검색 결과가 없어요</p>
-      )}
+      <SearchFeedback
+        status={search.status}
+        error={search.error}
+        guide={search.guide}
+        empty={search.addresses.length === 0}
+      />
       <AddressResultList
-        results={results}
-        query={keyword}
-        onSelect={pick}
-        selectedId={value?.id}
+        results={search.addresses}
+        query={query.trim()}
+        onSelect={onPick}
+        selectedKey={selectedKey}
+        hasNext={search.hasNext}
+        onLoadMore={search.loadMore}
         footer={
           <button
             type="button"
-            onClick={() => pick(null)}
+            onClick={() => onPick(null)}
             className="h-[72px] w-full border-b border-gray-100 text-label text-gray-500"
           >
             초대한 사람과 같은 회사예요

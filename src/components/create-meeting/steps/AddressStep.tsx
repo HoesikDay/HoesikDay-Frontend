@@ -3,8 +3,10 @@
 import { useState } from "react";
 
 import AddressResultList from "@/components/common/AddressResultList";
+import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
-import { searchAddresses } from "@/lib/mockLocations";
+import { useAddressSearch } from "@/hooks/useAddressSearch";
+import { addressDetail } from "@/types/location";
 
 import type { CompanyAddress } from "../types";
 
@@ -25,18 +27,14 @@ export default function AddressStep({
   address: CompanyAddress | null;
   onChange: (address: CompanyAddress | null) => void;
 }) {
-  const [query, setQuery] = useState("");
-
   if (address) {
     return (
       <div>
         <p className="text-caption font-medium text-gray-600">회사 주소</p>
         <div className="mt-2 flex items-center rounded-xl bg-surface-box py-[17px] pr-3.5 pl-[18px]">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-heading font-bold text-gray-900">{address.road}</p>
-            <p className="mt-0.5 text-caption text-gray-500">
-              {address.dong} · {address.walk}
-            </p>
+            <p className="truncate text-heading font-bold text-gray-900">{address.roadAddress}</p>
+            <p className="mt-0.5 truncate text-caption text-gray-500">{addressDetail(address)}</p>
           </div>
           <button
             type="button"
@@ -50,8 +48,13 @@ export default function AddressStep({
     );
   }
 
+  return <AddressSearch onSelect={onChange} />;
+}
+
+function AddressSearch({ onSelect }: { onSelect: (address: CompanyAddress) => void }) {
+  const [query, setQuery] = useState("");
   const keyword = query.trim();
-  const results = searchAddresses(keyword);
+  const search = useAddressSearch(query);
 
   return (
     <div>
@@ -83,15 +86,28 @@ export default function AddressStep({
         </div>
       )}
 
-      {keyword && results.length === 0 && (
-        <div className="mt-[60px] text-center">
-          <p className="text-body font-bold text-gray-800">‘{keyword}’ 검색 결과가 없어요</p>
-          <p className="mt-1 text-label text-gray-500">도로명과 건물번호 사이를 띄어 써 보세요</p>
-        </div>
-      )}
+      <SearchFeedback
+        status={search.status}
+        error={search.error}
+        guide={search.guide}
+        empty={search.addresses.length === 0}
+        className="mt-[60px]"
+        emptyMessage={
+          <>
+            <p className="text-body font-bold text-gray-800">‘{keyword}’ 검색 결과가 없어요</p>
+            <p className="mt-1 text-label text-gray-500">도로명과 건물번호 사이를 띄어 써 보세요</p>
+          </>
+        }
+      />
 
-      {results.length > 0 && (
-        <AddressResultList results={results} query={keyword} onSelect={onChange} />
+      {search.addresses.length > 0 && (
+        <AddressResultList
+          results={search.addresses}
+          query={keyword}
+          onSelect={onSelect}
+          hasNext={search.hasNext}
+          onLoadMore={search.loadMore}
+        />
       )}
     </div>
   );

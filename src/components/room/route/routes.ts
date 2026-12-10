@@ -1,3 +1,4 @@
+import { stationLabel } from "@/types/location";
 import type { HomeLocation } from "@/types/profile";
 
 import { endMinutes } from "../roomLogic";
@@ -59,11 +60,13 @@ function parseWalk(walk: string | undefined, fallback: { station: string; walk: 
   return match ? { station: match[1], walk: Number(match[2]) } : fallback;
 }
 
-/** 집에서 가까운 역 (주소면 주소에 적힌 역, 역이면 그 역) */
+/** 집에서 가까운 역 (주소면 고를 때 불러온 가까운 역, 역이면 그 역). 걷는 시간은 목업 */
 export function homeStation(home: HomeLocation) {
-  return home.type === "station"
-    ? { station: home.station.name, walk: 5 }
-    : parseWalk(home.address.walk, { station: home.address.dong, walk: 7 });
+  if (home.type === "station") return { station: stationLabel(home.station), walk: 5 };
+  return {
+    station: home.nearestStation ? stationLabel(home.nearestStation) : home.address.dong,
+    walk: 7,
+  };
 }
 
 /**
@@ -79,10 +82,18 @@ export function routeEnds(
 ) {
   const place = { label: candidate.place.name, query: candidate.place.name };
   if (direction === "place") {
-    return { from: { label: room.office.road, query: room.office.road }, to: place };
+    return { from: { label: room.office.roadAddress, query: room.office.roadAddress }, to: place };
   }
-  const homeLabel = !home ? "" : home.type === "station" ? home.station.name : home.address.dong;
-  const homeQuery = !home ? "" : home.type === "station" ? home.station.name : home.address.road;
+  const homeLabel = !home
+    ? ""
+    : home.type === "station"
+      ? stationLabel(home.station)
+      : home.address.dong;
+  const homeQuery = !home
+    ? ""
+    : home.type === "station"
+      ? stationLabel(home.station)
+      : home.address.roadAddress;
   return { from: place, to: { label: homeLabel, query: homeQuery } };
 }
 
@@ -107,7 +118,7 @@ export function mockRoutes(
     station: candidate.place.station,
     walk: 3,
   });
-  const officeStation = parseWalk(room.office.walk, { station: room.office.dong, walk: 5 });
+  const officeStation = { station: room.office.dong, walk: 5 };
   const homeEnd = home ? homeStation(home) : { station: "집", walk: 7 };
 
   const [start, end] =
