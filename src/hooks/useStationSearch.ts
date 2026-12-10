@@ -5,7 +5,7 @@ import { searchStations } from "@/lib/locationApi";
 import { toSearchQuery } from "@/lib/searchQuery";
 import type { Station } from "@/types/location";
 
-import { useDebouncedValue } from "./useDebouncedValue";
+import { FAST_SEARCH_DELAY, useDebouncedValue } from "./useDebouncedValue";
 
 interface SearchResult {
   query: string;
@@ -14,12 +14,12 @@ interface SearchResult {
 }
 
 /**
- * 역 이름 검색. 입력이 300ms 멈추면 검색하고, 검색어가 비면 부르지 않는다.
+ * 역 이름 검색. 입력이 150ms 멈추면 검색하고, 검색어가 비면 부르지 않는다.
  * status는 useAddressSearch와 같다 (idle / searching / done)
  */
 export function useStationSearch(keyword: string) {
   const trimmed = toSearchQuery(keyword);
-  const query = useDebouncedValue(trimmed);
+  const query = useDebouncedValue(trimmed, FAST_SEARCH_DELAY);
 
   const [result, setResult] = useState<SearchResult | null>(null);
 

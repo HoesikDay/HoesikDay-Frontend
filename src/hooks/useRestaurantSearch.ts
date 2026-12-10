@@ -4,6 +4,7 @@ import type { Place } from "@/components/create-meeting/types";
 import { categoryLabels, searchRestaurants, type Restaurant } from "@/lib/restaurantApi";
 import { stationLabel } from "@/types/location";
 
+import { FAST_SEARCH_DELAY } from "./useDebouncedValue";
 import { usePagedSearch } from "./usePagedSearch";
 
 /** 서버 가게 → 화면의 장소 후보 */
@@ -26,6 +27,6 @@ export function useRestaurantSearch(keyword: string, addressKey: string) {
     },
     [addressKey],
   );
-  const { items, ...search } = usePagedSearch(keyword, 1, fetchPage);
+  const { items, ...search } = usePagedSearch(keyword, 1, fetchPage, FAST_SEARCH_DELAY);
   return { ...search, places: items };
 }
