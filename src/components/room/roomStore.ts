@@ -78,9 +78,10 @@ export function markRoomJoined(id: string) {
  * 같은 id의 목업 방이 있거나 지운 적이 있어도 방금 만든 방이 열린다
  * TODO: 회식 상세 API를 연동하면 지운다
  */
-export function saveCreatedRoom(id: string, draft: ReadyDraft) {
+export function saveCreatedRoom(id: string, code: string, draft: ReadyDraft) {
   const room: Room = {
     id,
+    code,
     name: draft.name.trim(),
     type: draft.type,
     myId: "me",

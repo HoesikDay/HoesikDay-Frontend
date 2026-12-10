@@ -62,6 +62,8 @@ export interface Room {
   id: string;
   name: string;
   type: MeetingType;
+  /** 초대 코드. 초대 링크는 /invite/{code}. 확인용 목업 방에는 없다 */
+  code?: string;
   /** 이 기기 사용자의 멤버 id */
   myId: string;
   hostId: string;

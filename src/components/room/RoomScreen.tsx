@@ -23,6 +23,7 @@ import RoomHeader from "./RoomHeader";
 import {
   canAddCandidate,
   formatDateLong,
+  inviteUrlOf,
   isHost,
   newPlaceCandidate,
   roomTabs,
@@ -98,7 +99,7 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
   const host = isHost(room);
   const myName = profile.name || "나";
   const hostName = room.members.find((member) => member.id === room.hostId)?.name ?? "방장";
-  const inviteUrl = `${window.location.origin}/meetings/${room.id}`;
+  const inviteUrl = inviteUrlOf(room);
 
   /** 방 바꾸기 + 저장. 저장하면 구독 중인 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기) */
   const update = (change: (current: Room) => Room) => saveRoom(change(room));
