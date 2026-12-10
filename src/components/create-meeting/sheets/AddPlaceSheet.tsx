@@ -67,7 +67,10 @@ export default function AddPlaceSheet({
     added.some(
       (item) => item.restaurantId !== undefined && item.restaurantId === place.restaurantId,
     );
-  const canSubmitManual = manualName.trim() && manualStation && manualCategory;
+  // 지도 링크는 안 적어도 되지만, 적으면 http:// 나 https:// 로 시작해야 서버가 받는다
+  const mapUrl = manualUrl.trim();
+  const isUrlValid = !mapUrl || /^https?:\/\/\S+$/.test(mapUrl);
+  const canSubmitManual = manualName.trim() && manualStation && manualCategory && isUrlValid;
 
   const submitPicked = () => {
     if (!picked) return;
@@ -82,7 +85,7 @@ export default function AddPlaceSheet({
       station: stationLabel(manualStation),
       stationId: manualStation.stationId,
       category: manualCategory,
-      mapUrl: manualUrl.trim() || undefined,
+      mapUrl: mapUrl || undefined,
     });
   };
 
@@ -180,7 +183,15 @@ export default function AddPlaceSheet({
                 value={manualUrl}
                 onChange={(event) => setManualUrl(event.target.value)}
                 placeholder="https://"
+                maxLength={500}
+                aria-invalid={!isUrlValid}
+                aria-describedby={isUrlValid ? undefined : "manual-url-help"}
               />
+              {!isUrlValid && (
+                <p id="manual-url-help" className="mt-2 px-1 text-caption text-gray-500">
+                  http:// 또는 https://로 시작하는 링크를 넣어주세요
+                </p>
+              )}
             </Field>
           </div>
 
