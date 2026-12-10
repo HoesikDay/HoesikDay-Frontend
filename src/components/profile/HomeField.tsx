@@ -10,13 +10,7 @@ import SegmentedTabs from "@/components/common/SegmentedTabs";
 import { useAddressSearch } from "@/hooks/useAddressSearch";
 import { useStationSearch } from "@/hooks/useStationSearch";
 import { getNearestStation } from "@/lib/locationApi";
-import {
-  roadName,
-  stationDetail,
-  stationLabel,
-  type Address,
-  type Station,
-} from "@/types/location";
+import { stationDetail, stationLabel, type Address, type Station } from "@/types/location";
 import type { HomeLocation } from "@/types/profile";
 
 import AddressCard from "./AddressCard";
@@ -90,8 +84,6 @@ export default function HomeField({
 
       {tab === "address" && (!pickedHome || searchingAddress) && (
         <HomeAddressSearch
-          // 다시 검색할 때는 지금 주소의 동 이름(모르면 도로명)으로 미리 검색해 둔다 (지금 주소는 보라색으로 보임)
-          initialQuery={pickedHome ? (pickedHome.address.dong ?? roadName(pickedHome.address)) : ""}
           selectedKey={pickedHome?.address.addressKey}
           onPick={(home) => {
             onChange(home);
@@ -129,15 +121,13 @@ export default function HomeField({
  * 가까운 역을 못 불러와도(10km 안에 없음, 서버 오류) 주소는 그대로 고른다
  */
 function HomeAddressSearch({
-  initialQuery,
   selectedKey,
   onPick,
 }: {
-  initialQuery: string;
   selectedKey?: string;
   onPick: (home: Extract<HomeLocation, { type: "address" }>) => void;
 }) {
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] = useState("");
   const search = useAddressSearch(query);
 
   // 가까운 역을 불러오는 중인 주소. 그동안 보라색으로 먼저 표시한다
@@ -183,7 +173,7 @@ function HomeAddressSearch({
   );
 }
 
-/** 집 근처역 검색. 다시 검색할 때는 지금 고른 역 이름으로 미리 검색해 둔다 (지금 역은 보라색으로 보임) */
+/** 집 근처역 검색. 지금 고른 역이 결과에 있으면 보라색으로 보인다 */
 function StationSearch({
   picked,
   showHint,
@@ -193,7 +183,7 @@ function StationSearch({
   showHint: boolean;
   onPick: (station: Station) => void;
 }) {
-  const [query, setQuery] = useState(picked?.name ?? "");
+  const [query, setQuery] = useState("");
   const keyword = query.trim();
   const search = useStationSearch(query);
 

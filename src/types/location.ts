@@ -19,10 +19,6 @@ export interface Address {
  */
 export type HomeAddress = Omit<Address, "dong"> & { dong: string | null };
 
-/** 도로명만. 예) 서울특별시 강남구 테헤란로 152 → 테헤란로. 근처 주소를 다시 검색할 때 쓴다 */
-export const roadName = (address: Pick<Address, "roadAddress">) =>
-  address.roadAddress.split(" ").at(-2) ?? address.roadAddress;
-
 export type Region = "SEOUL" | "GYEONGGI" | "INCHEON";
 
 /** 지하철역. GET /api/stations 응답과 같은 이름을 쓴다 */
