@@ -4,8 +4,18 @@ import type { MeetingType } from "@/types/meeting";
 /** 회사 주소 (주소 검색 결과 한 줄) */
 export type CompanyAddress = Address;
 
-export type PlaceCategory =
-  "고기/구이" | "한식" | "중식" | "일식/이자카야" | "양식" | "호프/펍" | "해산물" | "기타";
+/** 음식 종류 (화면에 보여줄 순서) */
+export const placeCategories = [
+  "고기/구이",
+  "한식",
+  "중식",
+  "일식/이자카야",
+  "양식",
+  "호프/펍",
+  "해산물",
+  "기타",
+] as const;
+export type PlaceCategory = (typeof placeCategories)[number];
 
 /** 가게 (검색 결과 또는 직접 입력) */
 export interface Place {
@@ -20,6 +30,8 @@ export interface Place {
   address?: string;
   /** 검색으로 찾은 가게만 있음. 회사에서의 직선 거리 (m) */
   distanceMeters?: number;
+  /** 직접 입력한 가게만 있음. 고른 역의 ID로, 장소 후보로 올릴 때 서버에 보낸다 */
+  stationId?: number;
   mapUrl?: string;
 }
 

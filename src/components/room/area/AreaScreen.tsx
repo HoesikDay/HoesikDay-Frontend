@@ -10,8 +10,7 @@ import chevronLeft from "@/assets/icons/chevron-left.svg";
 import SearchInput from "@/components/common/SearchInput";
 import Toast, { useToast } from "@/components/common/Toast";
 import { formatDistance } from "@/components/create-meeting/format";
-import { placeCategories } from "@/components/create-meeting/mockData";
-import type { PlaceCategory } from "@/components/create-meeting/types";
+import { placeCategories, type PlaceCategory } from "@/components/create-meeting/types";
 import { useIsClient } from "@/hooks/useIsClient";
 
 import { canAddCandidate, formatWon, newPlaceCandidate } from "../roomLogic";

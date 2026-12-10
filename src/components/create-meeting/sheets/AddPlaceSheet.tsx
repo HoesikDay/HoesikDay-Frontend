@@ -13,11 +13,11 @@ import SearchInput from "@/components/common/SearchInput";
 import SelectChip from "@/components/common/SelectChip";
 import TextInput, { Field } from "@/components/common/TextInput";
 import { useRestaurantSearch } from "@/hooks/useRestaurantSearch";
-import { matches } from "@/lib/mockLocations";
+import { useStationSearch } from "@/hooks/useStationSearch";
+import { stationLabel, type Station } from "@/types/location";
 
 import { formatDistance } from "../format";
-import { placeCategories, placeStations } from "../mockData";
-import type { Place, PlaceCategory } from "../types";
+import { placeCategories, type Place, type PlaceCategory } from "../types";
 
 /** 시트 안에서 보여주는 화면 */
 type Mode = "search" | "manual" | "station";
@@ -55,10 +55,11 @@ export default function AddPlaceSheet({
 
   // 직접 입력
   const [manualName, setManualName] = useState("");
-  const [manualStation, setManualStation] = useState("");
+  const [manualStation, setManualStation] = useState<Station | null>(null);
   const [manualCategory, setManualCategory] = useState<PlaceCategory | null>(null);
   const [manualUrl, setManualUrl] = useState("");
   const [stationQuery, setStationQuery] = useState("");
+  const stationSearch = useStationSearch(stationQuery);
 
   const keyword = query.trim();
   const search = useRestaurantSearch(query, officeAddressKey);
@@ -74,11 +75,12 @@ export default function AddPlaceSheet({
   };
 
   const submitManual = () => {
-    if (!canSubmitManual) return;
+    if (!canSubmitManual || !manualStation || !manualCategory) return;
     onAdd({
       id: `manual-${Date.now()}`,
       name: manualName.trim(),
-      station: manualStation,
+      station: stationLabel(manualStation),
+      stationId: manualStation.stationId,
       category: manualCategory,
       mapUrl: manualUrl.trim() || undefined,
     });
@@ -100,23 +102,32 @@ export default function AddPlaceSheet({
               autoFocus
             />
           </div>
+          <SearchFeedback
+            status={stationSearch.status}
+            error={stationSearch.error}
+            empty={stationSearch.stations.length === 0}
+          />
           <ul className="mt-2">
-            {placeStations
-              .filter((station) => !stationQuery.trim() || matches(station, stationQuery))
-              .map((station) => (
-                <li key={station}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setManualStation(station);
-                      setMode("manual");
-                    }}
-                    className="block h-14 w-full border-b border-gray-100 px-1.5 text-left text-body font-bold text-gray-900"
-                  >
-                    <HighlightText text={station} query={stationQuery} />
-                  </button>
-                </li>
-              ))}
+            {stationSearch.stations.map((station) => (
+              <li key={station.stationId}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualStation(station);
+                    setMode("manual");
+                  }}
+                  className="block h-14 w-full border-b border-gray-100 px-1.5 text-left text-body font-bold text-gray-900"
+                >
+                  <HighlightText text={stationLabel(station)} query={stationQuery} />
+                  {/* 서울이 아닌 역만 지역을 붙인다 (같은 이름의 역 구분) */}
+                  {station.region !== "SEOUL" && (
+                    <span className="ml-1 text-caption font-normal text-gray-400">
+                      {station.regionLabel}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
           </ul>
         </>
       ) : mode === "manual" ? (
@@ -140,7 +151,7 @@ export default function AddPlaceSheet({
                 className="flex h-[54px] w-full items-center rounded-lg border border-gray-200 px-[17px] text-left text-heading"
               >
                 <span className={`flex-1 ${manualStation ? "text-gray-900" : "text-gray-400"}`}>
-                  {manualStation || "역 선택"}
+                  {manualStation ? stationLabel(manualStation) : "역 선택"}
                 </span>
                 <Image src={chevronRight} alt="" draggable={false} />
               </button>
