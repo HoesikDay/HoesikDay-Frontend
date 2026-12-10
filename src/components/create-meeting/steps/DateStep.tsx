@@ -1,3 +1,5 @@
+import { useHolidays } from "@/hooks/useHolidays";
+
 import { formatDateChip, toDateKey } from "../format";
 
 const weekdayLabels = ["일", "월", "화", "수", "목", "금", "토"];
@@ -32,7 +34,7 @@ function buildMonths(today: Date, lastDay: Date): CalendarMonth[] {
 
 /**
  * 5단계: 후보 날짜. 여러 날을 고를 수 있는 달력.
- * 지난 날·너무 먼 날은 흐리게, 일요일은 빨강, 오늘은 아래 점
+ * 지난 날·너무 먼 날은 흐리게, 일요일·공휴일은 빨강, 오늘은 아래 점
  */
 export default function DateStep({
   dates,
@@ -46,6 +48,7 @@ export default function DateStep({
   const lastDay = new Date(today);
   lastDay.setDate(today.getDate() + SELECTABLE_DAYS);
   const todayKey = toDateKey(today);
+  const holidays = useHolidays(todayKey, toDateKey(lastDay));
   const selected = new Set(dates);
 
   const toggle = (key: string) => {
@@ -76,11 +79,12 @@ export default function DateStep({
               const isSelected = selected.has(key);
               const isToday = key === todayKey;
               const isSunday = date.getDay() === 0;
+              const holiday = holidays.get(key);
 
               let textColor = "text-gray-800";
               if (isDisabled) textColor = "text-gray-200";
               else if (isSelected) textColor = "text-white";
-              else if (isSunday) textColor = "text-sunday";
+              else if (isSunday || holiday) textColor = "text-sunday";
 
               return (
                 <button
@@ -88,7 +92,7 @@ export default function DateStep({
                   type="button"
                   disabled={isDisabled}
                   aria-pressed={isSelected}
-                  aria-label={`${month + 1}월 ${date.getDate()}일${isToday ? " 오늘" : ""}`}
+                  aria-label={`${month + 1}월 ${date.getDate()}일${isToday ? " 오늘" : ""}${holiday ? ` ${holiday}` : ""}`}
                   onClick={() => toggle(key)}
                   className="flex h-12 items-center justify-center"
                 >
