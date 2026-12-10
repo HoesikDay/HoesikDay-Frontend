@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Toast, { useToast } from "@/components/common/Toast";
 import JoinSteps from "@/components/join/JoinSteps";
@@ -13,6 +13,7 @@ import { saveCreatedRoom } from "@/components/room/roomStore";
 import { errorMessage } from "@/lib/api";
 import type { Profile } from "@/types/profile";
 
+import { createMeeting } from "./createMeeting";
 import { finishDraft, loadReadyDraft } from "./draftStorage";
 import type { ReadyDraft } from "./roomRequest";
 
@@ -40,6 +41,8 @@ export default function HostScreen() {
   const [attempt, setAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [toast, showToast] = useToast();
+  // 내 정보는 저장됐는데 회식 만들기에서 실패하면, 다시 누를 때 이 값과 비교해 바뀐 항목만 보낸다
+  const stored = useRef<Profile | null>(null);
 
   useEffect(() => {
     const draft = loadReadyDraft();
@@ -55,6 +58,7 @@ export default function HostScreen() {
     );
     return () => {
       ignore = true;
+      stored.current = null;
       // Next.js는 떠난 화면을 숨겨 뒀다 다시 보여준다. 다시 들어오면 새로 불러오도록 비워 둔다
       setState({ status: "loading" });
     };
@@ -78,18 +82,23 @@ export default function HostScreen() {
 
   const { draft, saved } = state;
 
-  /** 회식방 열기. 성공하면 true */
+  /**
+   * 회식방 열기: 내 정보 저장 → 회식 만들기 → 날짜·장소 후보 올리기. 회식이 만들어지면 true.
+   * 후보를 못 올린 것만으로는 멈추지 않고, 회식방으로 가서 알려 준다
+   */
   const openRoom = async (profile: Profile) => {
     if (submitting) return false;
     setSubmitting(true);
     try {
-      await storeMyProfile(saved, profile);
-      const roomId = `local-${Date.now()}`;
-      saveCreatedRoom(roomId, draft);
+      await storeMyProfile(stored.current ?? saved, profile);
+      stored.current = profile;
+      const { roomId, created, allUploaded } = await createMeeting(draft);
+      // 회식방 화면은 아직 서버와 연결하지 않아서, 열 수 있게 이 탭에도 저장한다
+      saveCreatedRoom(roomId, created);
       finishDraft();
       // 방장은 초대 링크부터 보내도록 멤버 탭.
       // replace: 다 만든 뒤 뒤로가기를 해도 이 화면으로 돌아오지 않게
-      router.replace(`/meetings/${roomId}?tab=member`);
+      router.replace(`/meetings/${roomId}?tab=member${allUploaded ? "" : "&notice=partial"}`);
       return true;
     } catch (error) {
       // 입력한 내용은 그대로 두고 이유만 알려 준다
