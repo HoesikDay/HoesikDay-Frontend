@@ -8,7 +8,7 @@ import type { AreaRecommendation, PlaceCandidate, Room, RoomMember } from "./typ
  * 확인용 회식방 (홈 목록의 id와 같다).
  * | id | 종류 | 내 역할 | 상태 |
  * | 1  | 공식 | 방장   | 확정 전 (Figma 06) |
- * | 2  | 번개 | 참석자 | 확정, 아직 참여 전 → 초대 링크 화면 (05-01, 07N) |
+ * | 2  | 번개 | 참석자 | 확정 (07N) |
  * | 3  | 번개 | 방장   | 확정 전 (06B) |
  * | 4  | 공식 | 방장   | 확정 (06-09) |
  * | 5  | 번개 | 참석자 | 확정 |
@@ -279,7 +279,7 @@ function flashRoom(id: string, overrides: Partial<Room>): Room {
 
 export const mockRooms: Room[] = [
   officialRoom("1", {}),
-  flashRoom("2", { joined: false }),
+  flashRoom("2", {}),
   flashRoom("3", {
     name: "을지로 금요 번개",
     hostId: "me",

@@ -80,11 +80,15 @@ export default function JoinSteps({
   const indexOf = (key: StepKey) => steps.indexOf(key);
 
   // 이름과 집을 채워야 다음으로 갈 수 있다 (회사는 기본값이 있고, 취향은 건너뛸 수 있다)
+  // 초대한 사람 회사를 쓸 수 없으면(meeting.office가 null) 회사도 골라야 한다
+  const needsOffice = role === "guest" && meeting.office === null && draft.office === null;
   const allowedStep = !draft.name.trim()
     ? indexOf("name")
-    : !draft.home
-      ? indexOf("home")
-      : lastStep;
+    : needsOffice
+      ? indexOf("office")
+      : !draft.home
+        ? indexOf("home")
+        : lastStep;
   const { step, stepParam, goTo, goBack } = useUrlStep({
     lastStep,
     allowedStep,
@@ -147,7 +151,7 @@ export default function JoinSteps({
           title={"회사에서\n출발하시나요?"}
           description="회사에서 회식 장소까지 걸리는 시간을 계산해요"
           cta={
-            officeSearching ? (
+            officeSearching || needsOffice ? (
               <CtaButton disabled>이 회사로 할게요</CtaButton>
             ) : (
               <CtaButton onClick={next}>

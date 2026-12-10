@@ -18,7 +18,6 @@ import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { useIsClient } from "@/hooks/useIsClient";
 import type { Profile } from "@/types/profile";
 
-import LockedPreview from "./LockedPreview";
 import RoomHeader from "./RoomHeader";
 import {
   canAddCandidate,
@@ -44,7 +43,8 @@ import type { Room, RoomTab, Vote } from "./types";
 type SheetName = "home" | "diet" | "date" | "place" | "confirm";
 
 /**
- * /meetings/[id] — 회식방 (Figma 05-01, 06, 06B, 07, 12).
+ * /meetings/[id] — 회식방 (Figma 06, 06B, 07, 12).
+ * 참여하지 않았거나 나간 회식은 "없는 회식" (참여 전 미리보기는 초대 링크 /invite/{code}).
  * 회식방 데이터와 내 정보는 브라우저 저장소에 있어서, 브라우저에서 그릴 때까지 "불러오는 중"을 보여준다.
  * ?tab= 으로 탭을 기억하고, 참여를 마치고 오면 ?joined=1 로 "참여했어요" 안내를 띄운다.
  * 회식을 만들 때 못 올린 후보가 있으면 ?notice=partial 로 알려 준다
@@ -68,7 +68,7 @@ export default function RoomScreen() {
 
 function RoomLoader({ roomId, notice }: { roomId: string; notice: string | null }) {
   const [initial] = useState(() => findRoom(roomId));
-  if (!initial) return <RoomNotFound />;
+  if (!initial?.joined) return <RoomNotFound />;
   return <RoomView initial={initial} notice={notice} />;
 }
 
@@ -92,13 +92,8 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
   const tabParam = searchParams.get("tab") as RoomTab | null;
   const tab: RoomTab = tabParam && roomTabs.includes(tabParam) ? tabParam : "member";
 
-  // 아직 참여 전이면 나는 멤버 수에 넣지 않는다 (Figma 05-01)
-  const headerRoom: Room = room.joined
-    ? room
-    : { ...room, members: room.members.filter((member) => member.id !== room.myId) };
   const host = isHost(room);
   const myName = profile.name || "나";
-  const hostName = room.members.find((member) => member.id === room.hostId)?.name ?? "방장";
   const inviteUrl = inviteUrlOf(room);
 
   /** 방 바꾸기 + 저장. 저장하면 구독 중인 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기) */
@@ -118,7 +113,6 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
     router.replace(`?${params.toString()}`, { scroll: false });
   };
 
-  const goJoin = () => router.push(`/meetings/${room.id}/join`);
   const showRoute = (to: RouteDirection) => router.push(`/meetings/${room.id}/route?to=${to}`);
   const showArea = (area: string) =>
     router.push(`/meetings/${room.id}/area?name=${encodeURIComponent(area)}`);
@@ -201,9 +195,7 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
 
   /* ── 하단 버튼 (탭·역할마다 다름) ── */
   let cta: ReactNode = null;
-  if (!room.joined) {
-    cta = <CtaButton onClick={goJoin}>회식 참여하기</CtaButton>;
-  } else if (tab === "member") {
+  if (tab === "member") {
     cta = (
       <CtaButton variant="secondary" onClick={() => copy(inviteUrl, "초대 링크를 복사했어요")}>
         초대 링크 복사하기
@@ -261,14 +253,8 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
     <main className={`min-h-dvh bg-white ${cta ? "pb-[130px]" : "pb-10"}`}>
       <PageHeader onBack={() => router.push("/")} title={room.name} action={headerAction} />
       {/* 막차 보기 → 가는 길(집에 가기). TODO: 동네 가게는 다음 이슈(Figma 08) */}
-      <RoomHeader
-        room={headerRoom}
-        hostName={hostName}
-        onShowLastTrain={room.joined ? () => showRoute("home") : undefined}
-      />
+      <RoomHeader room={room} onShowLastTrain={room.joined ? () => showRoute("home") : undefined} />
 
-      {/* 참여 전에는 탭·멤버·투표를 보여주지 않는다. 회식 이름·시간·(확정된) 장소까지만 */}
-      {!room.joined && <LockedPreview type={room.type} />}
       {room.joined && (
         <>
           <RoomTabs

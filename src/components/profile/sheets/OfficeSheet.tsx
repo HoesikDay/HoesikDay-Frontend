@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import BottomSheet from "@/components/common/BottomSheet";
-import type { Address } from "@/types/location";
+import type { Address, HomeAddress } from "@/types/location";
 
 import OfficeField from "../OfficeField";
 
@@ -18,7 +18,7 @@ export default function OfficeSheet({
   onConfirm,
 }: {
   initial: Address | null;
-  inviter: { name: string; office: Address };
+  inviter: { name: string; office: HomeAddress | null };
   onClose: () => void;
   onConfirm: (office: Address | null) => void;
 }) {

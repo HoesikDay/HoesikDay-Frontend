@@ -61,16 +61,13 @@ export function deleteRoom(id: string) {
   notify();
 }
 
-/** 회식방 나가기 (참석자). 다시 들어오면 참여 전 화면부터 (TODO: DELETE /api/rooms/{id}/members/me) */
+/**
+ * 회식방 나가기 (참석자). 이후 이 방은 "없는 회식"으로 보이고, 초대 링크로 다시 참여할 수 있다
+ * (TODO: DELETE /api/rooms/{id}/members/me)
+ */
 export function leaveRoom(id: string) {
   const room = findRoom(id);
   if (room) saveRoom({ ...room, joined: false });
-}
-
-/** 참여 정보 입력을 마치면 참여한 방으로 표시 */
-export function markRoomJoined(id: string) {
-  const room = findRoom(id);
-  if (room) saveRoom({ ...room, joined: true });
 }
 
 /**
