@@ -74,6 +74,18 @@ export function markRoomJoined(id: string) {
 }
 
 /**
+ * 초대 링크로 참여한 방을 이 탭에 저장한다 (지운 적이 있어도 다시 열린다).
+ * TODO: 회식 상세 API를 연동하면 지운다
+ */
+export function saveJoinedRoom(room: Room) {
+  saveSession(
+    DELETED_KEY,
+    loadDeletedIds().filter((deletedId) => deletedId !== room.id),
+  );
+  saveRoom(room);
+}
+
+/**
  * 회식 만들기를 마치면 만든 방을 이 탭에 저장한다. 멤버는 방장인 나 혼자.
  * 같은 id의 목업 방이 있거나 지운 적이 있어도 방금 만든 방이 열린다
  * TODO: 회식 상세 API를 연동하면 지운다
