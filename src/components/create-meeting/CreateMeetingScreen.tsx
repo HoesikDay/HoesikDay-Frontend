@@ -1,16 +1,21 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { CtaButton } from "@/components/common/BottomCta";
 import StepLayout from "@/components/common/StepLayout";
-import { saveCreatedRoom } from "@/components/room/roomStore";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useUrlStep } from "@/hooks/useUrlStep";
 import type { MeetingType } from "@/types/meeting";
 
-import { clearDraft, loadDraft, saveDraft } from "./draftStorage";
+import {
+  clearDraft,
+  getFinishedCount,
+  loadDraft,
+  saveDraft,
+  subscribeFinished,
+} from "./draftStorage";
 import { toDateKey } from "./format";
 import AddPlaceSheet from "./sheets/AddPlaceSheet";
 import TimeWheelSheet from "./sheets/TimeWheelSheet";
@@ -80,8 +85,10 @@ function furthestAllowedStep(pickedType: MeetingType | null, draft: MeetingDraft
  */
 export default function CreateMeetingScreen() {
   const isClient = useIsClient();
+  // 회식을 다 만들면 숫자가 바뀌어서 입력 화면이 처음 상태로 다시 그려진다
+  const finishedCount = useSyncExternalStore(subscribeFinished, getFinishedCount, () => 0);
   if (!isClient) return <main className="min-h-dvh bg-white" />;
-  return <CreateMeetingFlow />;
+  return <CreateMeetingFlow key={finishedCount} />;
 }
 
 /**
@@ -161,12 +168,9 @@ function CreateMeetingFlow() {
 
   const submit = () => {
     if (!draft.address) return;
-    // TODO: 회식 생성 API가 생기면 draft를 보내고, 응답으로 받은 회식 id를 쓴다
-    const meetingId = saveCreatedRoom({ ...draft, address: draft.address });
-    clearDraft();
-    // 다음은 방장 참여 정보 입력 (Figma 04).
-    // replace: 다 만든 뒤 뒤로가기를 해도 만들기 화면으로 돌아오지 않게
-    router.replace(`/meetings/${meetingId}/join?role=host`);
+    // 다음은 방장 정보 입력 (Figma 04). 회식은 거기서 "회식방 열기"를 눌러야 만들어진다
+    saveDraft({ pickedType, draft });
+    router.push("/meetings/new/host");
   };
 
   const closeSheet = useCallback(() => setSheet(null), []);
