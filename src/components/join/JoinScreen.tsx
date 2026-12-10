@@ -65,8 +65,14 @@ function JoinFlow({ meetingId }: { meetingId: string }) {
     if (!searchParams.has("step")) {
       return (
         <RejoinScreen
-          meeting={meeting}
           profile={savedProfile}
+          submitLabel="이 정보로 참여하기"
+          officeNote={
+            <>
+              회사는 초대한 사람과 같은 <b className="font-bold">{meeting.office.dong}</b>으로
+              참여해요
+            </>
+          }
           onBack={() => router.push(roomHref)}
           onJoin={() => join(savedProfile)}
           onEdit={() => router.push("?mode=edit")}

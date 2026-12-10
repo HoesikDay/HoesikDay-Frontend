@@ -1,10 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import Toast, { useToast } from "@/components/common/Toast";
 import JoinSteps from "@/components/join/JoinSteps";
+import RejoinScreen from "@/components/join/RejoinScreen";
+import EditProfileScreen from "@/components/profile/EditProfileScreen";
 import { fetchMyProfile, storeMyProfile } from "@/components/profile/myProfile";
 import { ProfileError, ProfileLoading } from "@/components/profile/ProfileStatus";
 import { saveCreatedRoom } from "@/components/room/roomStore";
@@ -26,10 +28,13 @@ type LoadState =
 /**
  * /meetings/new/host — 방장 정보 입력 (Figma 04).
  * 회식은 아직 만들지 않았고, 입력한 회식은 sessionStorage에 있다.
- * 여기서 "회식방 열기"를 눌러야 회식이 만들어진다
+ * 여기서 "회식방 열기"를 눌러야 회식이 만들어진다.
+ * - 저장된 내 정보가 있으면 "지난번 정보로 참여할까요?", ?mode=edit이면 내 정보 수정
+ * - 없으면 이름 → 집 → 취향 입력 (?step=0~2)
  */
 export default function HostScreen() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   // "다시 시도"를 누르면 1 늘려서 아래 effect를 다시 돌린다
   const [attempt, setAttempt] = useState(0);
@@ -94,6 +99,44 @@ export default function HostScreen() {
       setSubmitting(false);
     }
   };
+
+  if (saved && searchParams.get("mode") === "edit") {
+    return (
+      <>
+        <EditProfileScreen
+          initial={saved}
+          submitLabel="이 정보로 회식방 열기"
+          submitting={submitting}
+          onBack={() => router.back()}
+          onSubmit={openRoom}
+        />
+        <Toast message={toast} />
+      </>
+    );
+  }
+
+  // ?step이 있으면 처음 쓰는 방장이 입력하던 중이라 그대로 이어서 보여준다
+  if (saved && !searchParams.has("step")) {
+    return (
+      <>
+        <RejoinScreen
+          profile={saved}
+          submitLabel="이 정보로 회식방 열기"
+          submitting={submitting}
+          officeNote={
+            <>
+              회사는 회식 만들 때 고른 <b className="font-bold">{draft.address.dong}</b>으로
+              참여해요
+            </>
+          }
+          onBack={goBackToCreate}
+          onJoin={() => openRoom(saved)}
+          onEdit={() => router.push("?mode=edit")}
+        />
+        <Toast message={toast} />
+      </>
+    );
+  }
 
   return (
     <>
