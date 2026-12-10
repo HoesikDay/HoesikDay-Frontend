@@ -1,10 +1,9 @@
-"use client";
-
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { addressDetail, type Address } from "@/types/location";
 
 import HighlightText from "./HighlightText";
+import LoadMoreTrigger from "./LoadMoreTrigger";
 
 /**
  * 주소 검색 결과 목록 (높이 72px 줄).
@@ -59,21 +58,4 @@ export default function AddressResultList({
       {footer && <li>{footer}</li>}
     </ul>
   );
-}
-
-/** 목록 끝에 두는 보이지 않는 줄. 화면에 들어오면 다음 페이지를 부른다 (무한 스크롤) */
-function LoadMoreTrigger({ onVisible }: { onVisible: () => void }) {
-  const ref = useRef<HTMLLIElement>(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting) onVisible();
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [onVisible]);
-
-  return <li ref={ref} aria-hidden className="h-px" />;
 }
