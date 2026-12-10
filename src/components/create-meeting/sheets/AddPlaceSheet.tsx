@@ -7,16 +7,26 @@ import chevronRight from "@/assets/icons/chevron-right.svg";
 import BottomSheet from "@/components/common/BottomSheet";
 import { CtaButton } from "@/components/common/BottomCta";
 import HighlightText from "@/components/common/HighlightText";
+import LoadMoreTrigger from "@/components/common/LoadMoreTrigger";
+import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
 import SelectChip from "@/components/common/SelectChip";
 import TextInput, { Field } from "@/components/common/TextInput";
+import { useRestaurantSearch } from "@/hooks/useRestaurantSearch";
 import { matches } from "@/lib/mockLocations";
 
-import { mockPlaces, placeCategories, placeStations } from "../mockData";
+import { formatDistance } from "../format";
+import { placeCategories, placeStations } from "../mockData";
 import type { Place, PlaceCategory } from "../types";
 
 /** 시트 안에서 보여주는 화면 */
 type Mode = "search" | "manual" | "station";
+
+/** "역삼역 · 회사에서 140m". 모르는 값은 뺀다 */
+const placeLocation = ({ station, distanceMeters }: Place) =>
+  [station, distanceMeters !== undefined && `회사에서 ${formatDistance(distanceMeters)}`]
+    .filter(Boolean)
+    .join(" · ");
 
 /**
  * 장소 후보 추가 시트 (Figma 03-07 ~ 03-11).
@@ -25,9 +35,12 @@ type Mode = "search" | "manual" | "station";
  * - station: 직접 입력 중 "가까운 역"을 누르면 역 검색
  */
 export default function AddPlaceSheet({
+  officeAddressKey,
   onClose,
   onAdd,
 }: {
+  /** 회사 주소의 addressKey. 이 회사에서 가까운 가게부터 보여준다 */
+  officeAddressKey: string;
   onClose: () => void;
   onAdd: (place: Place) => void;
 }) {
@@ -45,7 +58,7 @@ export default function AddPlaceSheet({
   const [stationQuery, setStationQuery] = useState("");
 
   const keyword = query.trim();
-  const results = mockPlaces.filter((place) => matches(place.name, keyword));
+  const search = useRestaurantSearch(query, officeAddressKey);
   const canSubmitManual = manualName.trim() && manualStation && manualCategory;
 
   const submitPicked = () => {
@@ -174,7 +187,7 @@ export default function AddPlaceSheet({
             <div className="min-w-0 flex-1">
               <p className="truncate text-heading font-bold text-gray-900">{picked.name}</p>
               <p className="mt-0.5 text-caption text-gray-500">
-                {picked.category} · {picked.walk}
+                {[picked.category, placeLocation(picked)].filter(Boolean).join(" · ")}
               </p>
             </div>
             <button
@@ -205,24 +218,27 @@ export default function AddPlaceSheet({
             />
           </div>
 
-          {/* 검색 결과가 없을 때만: 안내 문구 + 직접 입력으로 넘어가는 버튼 */}
-          {keyword && results.length === 0 && (
-            <div className="mt-12 text-center">
-              <p className="text-label text-gray-500">‘{keyword}’ 검색 결과가 없어요</p>
-              <button
-                type="button"
-                onClick={() => setMode("manual")}
-                className="mt-3
-                 h-11 text-label text-gray-500"
-              >
-                <span className="font-bold text-gray-700 underline">직접 입력할게요</span>
-              </button>
-            </div>
+          {/* 검색 결과가 없거나 검색에 실패했을 때만: 안내 문구 + 직접 입력으로 넘어가는 버튼 */}
+          <SearchFeedback
+            status={search.status}
+            error={search.error}
+            empty={search.places.length === 0}
+            emptyMessage={<p className="text-label">‘{keyword}’ 검색 결과가 없어요</p>}
+            className="mt-12"
+          />
+          {search.status === "done" && search.places.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setMode("manual")}
+              className="mx-auto mt-3 block h-11 text-label font-bold text-gray-700 underline"
+            >
+              직접 입력할게요
+            </button>
           )}
 
-          {results.length > 0 && (
+          {search.places.length > 0 && (
             <ul className="mt-2">
-              {results.map((place) => (
+              {search.places.map((place) => (
                 <li key={place.id}>
                   <button
                     type="button"
@@ -238,10 +254,11 @@ export default function AddPlaceSheet({
                       </span>
                     </span>
                     <span className="mt-0.5 block text-caption text-gray-500">{place.address}</span>
-                    <span className="block text-caption text-gray-500">{place.walk}</span>
+                    <span className="block text-caption text-gray-500">{placeLocation(place)}</span>
                   </button>
                 </li>
               ))}
+              {search.hasNext && <LoadMoreTrigger onVisible={search.loadMore} />}
             </ul>
           )}
         </>

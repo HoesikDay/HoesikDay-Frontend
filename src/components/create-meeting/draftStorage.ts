@@ -4,7 +4,7 @@ import type { MeetingType } from "@/types/meeting";
 import type { MeetingDraft } from "./types";
 
 /** 작성 중인 회식을 sessionStorage에 저장해 새로고침해도 유지한다 (탭을 닫으면 사라짐) */
-const STORAGE_KEY = "hoesikday:create-meeting:v2";
+const STORAGE_KEY = "hoesikday:create-meeting:v3";
 
 export interface SavedDraft {
   /** 종류를 아직 안 골랐으면 null */

@@ -26,7 +26,7 @@ export default function PlaceStep({
           <div className="ml-3 min-w-0 flex-1">
             <p className="truncate text-body font-bold text-gray-900">{place.name}</p>
             <p className="truncate text-caption text-gray-500">
-              {place.station} · {place.category}
+              {[place.station, place.category].filter(Boolean).join(" · ")}
             </p>
           </div>
           <button

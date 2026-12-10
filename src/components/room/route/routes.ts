@@ -54,12 +54,6 @@ const lines = {
   busTrunk: { name: "간선 146", short: "146", bg: "bg-bus-trunk", text: "text-bus-trunk" },
 } satisfies Record<string, TransitLine>;
 
-/** "역삼역 도보 9분" → { station: "역삼역", walk: 9 } */
-function parseWalk(walk: string | undefined, fallback: { station: string; walk: number }) {
-  const match = walk?.match(/^(\S+역)\s*도보\s*(\d+)분/);
-  return match ? { station: match[1], walk: Number(match[2]) } : fallback;
-}
-
 /** 집에서 가까운 역 (주소면 고를 때 불러온 가까운 역, 역이면 그 역). 걷는 시간은 목업 */
 export function homeStation(home: HomeLocation) {
   if (home.type === "station") return { station: stationLabel(home.station), walk: 5 };
@@ -114,10 +108,7 @@ export function mockRoutes(
   direction: RouteDirection,
   home: HomeLocation | null,
 ): TransitRoute[] {
-  const placeStation = parseWalk(candidate.place.walk, {
-    station: candidate.place.station,
-    walk: 3,
-  });
+  const placeStation = { station: candidate.place.station ?? candidate.place.name, walk: 3 };
   const officeStation = { station: room.office.dong, walk: 5 };
   const homeEnd = home ? homeStation(home) : { station: "집", walk: 7 };
 

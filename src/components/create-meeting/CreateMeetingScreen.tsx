@@ -283,8 +283,9 @@ function CreateMeetingFlow() {
         </StepLayout>
       )}
 
-      {sheet === "place" && (
+      {sheet === "place" && draft.address && (
         <AddPlaceSheet
+          officeAddressKey={draft.address.addressKey}
           onClose={closeSheet}
           onAdd={(candidate) => {
             update({ places: [...draft.places, candidate] });

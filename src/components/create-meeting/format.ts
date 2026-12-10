@@ -30,6 +30,11 @@ export function format24h(minutes: number) {
   return `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** 350 → "350m", 1200 → "1.2km" */
+export function formatDistance(meters: number) {
+  return meters < 1000 ? `${meters}m` : `${(meters / 1000).toFixed(1)}km`;
+}
+
 export const durationOptions: { value: Duration; label: string; minutes: number }[] = [
   { value: "2h", label: "2시간", minutes: 120 },
   { value: "2.5h", label: "2시간 반", minutes: 150 },

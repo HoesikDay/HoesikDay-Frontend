@@ -12,12 +12,14 @@ export interface Place {
   id: string;
   name: string;
   category: PlaceCategory;
-  /** 가까운 역. 예) 역삼역 */
-  station: string;
+  /** 가까운 역. 예) 역삼역. 검색한 가게 2km 안에 역이 없으면 null */
+  station: string | null;
+  /** 검색으로 찾은 가게만 있음. 장소 후보로 올릴 때 서버에 보낸다 */
+  restaurantId?: number;
   /** 검색으로 찾은 가게만 있음 */
   address?: string;
-  /** 검색으로 찾은 가게만 있음. 예) 역삼역 도보 3분 */
-  walk?: string;
+  /** 검색으로 찾은 가게만 있음. 회사에서의 직선 거리 (m) */
+  distanceMeters?: number;
   mapUrl?: string;
 }
 

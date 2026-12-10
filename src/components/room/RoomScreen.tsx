@@ -130,7 +130,9 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
       [
         `[${room.name}] 확정됐어요`,
         `일시: ${formatDateLong(date.date, room.startMinutes)}`,
-        `장소: ${place.place.name} (${place.place.station})`,
+        place.place.station
+          ? `장소: ${place.place.name} (${place.place.station})`
+          : `장소: ${place.place.name}`,
         `회식방: ${inviteUrl}`,
       ].join("\n"),
       "공지 문구를 복사했어요",
@@ -346,7 +348,13 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
           onAdd={addDate}
         />
       )}
-      {sheet === "place" && <AddPlaceSheet onClose={closeSheet} onAdd={addPlace} />}
+      {sheet === "place" && (
+        <AddPlaceSheet
+          officeAddressKey={room.office.addressKey}
+          onClose={closeSheet}
+          onAdd={addPlace}
+        />
+      )}
       {sheet === "confirm" && (
         <ConfirmSheet
           room={room}
