@@ -7,7 +7,7 @@ import BottomSheet from "@/components/common/BottomSheet";
 import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
 import { useAddressSearch } from "@/hooks/useAddressSearch";
-import type { Address } from "@/types/location";
+import { roadName, type Address } from "@/types/location";
 
 /**
  * 회식 설정 · 회사 주소 시트 (Figma 11-03).
@@ -24,7 +24,7 @@ export default function OfficeAddressSheet({
   onSelect: (address: Address) => void;
 }) {
   // "서울특별시 강남구 테헤란로 152" → "테헤란로" (도로명만 남겨서 근처 주소가 같이 나오게)
-  const [query, setQuery] = useState(() => initial.roadAddress.split(" ").at(-2) ?? initial.dong);
+  const [query, setQuery] = useState(() => roadName(initial));
   const search = useAddressSearch(query);
 
   return (

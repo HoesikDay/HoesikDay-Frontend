@@ -1,4 +1,4 @@
-import { addressDetail, type Address, type Station } from "@/types/location";
+import { addressDetail, type HomeAddress, type Station } from "@/types/location";
 
 import PickedCard from "./PickedCard";
 
@@ -9,7 +9,7 @@ export default function AddressCard({
   label,
   onChange,
 }: {
-  address: Address;
+  address: HomeAddress;
   /** 집 주소면 가까운 역. 있으면 건물 이름 대신 보여 준다 */
   nearestStation?: Station | null;
   label?: string;

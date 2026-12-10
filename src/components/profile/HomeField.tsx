@@ -10,7 +10,13 @@ import SegmentedTabs from "@/components/common/SegmentedTabs";
 import { useAddressSearch } from "@/hooks/useAddressSearch";
 import { useStationSearch } from "@/hooks/useStationSearch";
 import { getNearestStation } from "@/lib/locationApi";
-import { stationDetail, stationLabel, type Address, type Station } from "@/types/location";
+import {
+  roadName,
+  stationDetail,
+  stationLabel,
+  type Address,
+  type Station,
+} from "@/types/location";
 import type { HomeLocation } from "@/types/profile";
 
 import AddressCard from "./AddressCard";
@@ -84,8 +90,8 @@ export default function HomeField({
 
       {tab === "address" && (!pickedHome || searchingAddress) && (
         <HomeAddressSearch
-          // 다시 검색할 때는 지금 주소의 동 이름으로 미리 검색해 둔다 (지금 주소는 보라색으로 보임)
-          initialQuery={pickedHome?.address.dong ?? ""}
+          // 다시 검색할 때는 지금 주소의 동 이름(모르면 도로명)으로 미리 검색해 둔다 (지금 주소는 보라색으로 보임)
+          initialQuery={pickedHome ? (pickedHome.address.dong ?? roadName(pickedHome.address)) : ""}
           selectedKey={pickedHome?.address.addressKey}
           onPick={(home) => {
             onChange(home);

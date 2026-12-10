@@ -64,7 +64,7 @@ function parseWalk(walk: string | undefined, fallback: { station: string; walk: 
 export function homeStation(home: HomeLocation) {
   if (home.type === "station") return { station: stationLabel(home.station), walk: 5 };
   return {
-    station: home.nearestStation ? stationLabel(home.nearestStation) : home.address.dong,
+    station: home.nearestStation ? stationLabel(home.nearestStation) : (home.address.dong ?? "집"),
     walk: 7,
   };
 }
@@ -88,7 +88,7 @@ export function routeEnds(
     ? ""
     : home.type === "station"
       ? stationLabel(home.station)
-      : home.address.dong;
+      : (home.address.dong ?? home.address.roadAddress);
   const homeQuery = !home
     ? ""
     : home.type === "station"
