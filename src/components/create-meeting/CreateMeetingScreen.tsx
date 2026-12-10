@@ -286,6 +286,7 @@ function CreateMeetingFlow() {
       {sheet === "place" && draft.address && (
         <AddPlaceSheet
           officeAddressKey={draft.address.addressKey}
+          added={draft.places}
           onClose={closeSheet}
           onAdd={(candidate) => {
             update({ places: [...draft.places, candidate] });

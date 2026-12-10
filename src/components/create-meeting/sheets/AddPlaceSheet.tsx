@@ -36,11 +36,14 @@ const placeLocation = ({ station, distanceMeters }: Place) =>
  */
 export default function AddPlaceSheet({
   officeAddressKey,
+  added,
   onClose,
   onAdd,
 }: {
   /** 회사 주소의 addressKey. 이 회사에서 가까운 가게부터 보여준다 */
   officeAddressKey: string;
+  /** 이미 후보로 올린 장소. 검색 결과에서 다시 고르지 못하게 한다 */
+  added: Place[];
   onClose: () => void;
   onAdd: (place: Place) => void;
 }) {
@@ -59,6 +62,10 @@ export default function AddPlaceSheet({
 
   const keyword = query.trim();
   const search = useRestaurantSearch(query, officeAddressKey);
+  const isAdded = (place: Place) =>
+    added.some(
+      (item) => item.restaurantId !== undefined && item.restaurantId === place.restaurantId,
+    );
   const canSubmitManual = manualName.trim() && manualStation && manualCategory;
 
   const submitPicked = () => {
@@ -242,8 +249,9 @@ export default function AddPlaceSheet({
                 <li key={place.id}>
                   <button
                     type="button"
+                    disabled={isAdded(place)}
                     onClick={() => setPicked(place)}
-                    className="block w-full border-b border-gray-100 px-1.5 py-3.5 text-left"
+                    className="block w-full border-b border-gray-100 px-1.5 py-3.5 text-left disabled:opacity-50"
                   >
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-body font-bold text-gray-900">
@@ -252,6 +260,11 @@ export default function AddPlaceSheet({
                       <span className="flex h-[18px] shrink-0 items-center rounded-xs border border-gray-300 px-1 text-[11px] font-bold text-gray-600">
                         {place.category}
                       </span>
+                      {isAdded(place) && (
+                        <span className="ml-auto shrink-0 text-caption text-gray-500">
+                          이미 올렸어요
+                        </span>
+                      )}
                     </span>
                     <span className="mt-0.5 block text-caption text-gray-500">{place.address}</span>
                     <span className="block text-caption text-gray-500">{placeLocation(place)}</span>

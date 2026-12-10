@@ -351,6 +351,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
       {sheet === "place" && (
         <AddPlaceSheet
           officeAddressKey={room.office.addressKey}
+          added={room.places.map((candidate) => candidate.place)}
           onClose={closeSheet}
           onAdd={addPlace}
         />
