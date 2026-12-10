@@ -34,14 +34,14 @@ const copyByType = {
     placeDescription: "후보를 올려두면 멤버들이 투표해요. 나중에 올려도 돼요",
     dateDescription: "후보 날짜를 모두 골라주세요. 멤버들이 되는 날을 투표해요",
     submitLabel: "회식 만들기",
-    defaultStart: 19 * 60, // 오후 7:00
+    defaultStart: 18 * 60, // 오후 6:00
   },
   flash: {
     placeDescription: "후보를 올려두면 같이 투표해요. 참여자도 나중에 더 올릴 수 있어요",
     dateDescription:
       "오늘이 골라져 있어요. 다른 날도 더 고를 수 있고, 참여자도 나중에 올릴 수 있어요",
     submitLabel: "번개 만들기",
-    defaultStart: 19 * 60 + 30, // 오후 7:30
+    defaultStart: 18 * 60, // 오후 6:00
   },
 } satisfies Record<MeetingType, unknown>;
 
