@@ -5,42 +5,17 @@ import { useEffect, useRef, useState } from "react";
 
 import Toast, { useToast } from "@/components/common/Toast";
 import { errorMessage } from "@/lib/api";
-import { toMyInfoChanges, toMyInfoRequest, toProfile } from "@/lib/profileMapper";
-import { getToken, setToken } from "@/lib/token";
-import { createUser, getMyInfo, updateMyInfo } from "@/lib/userApi";
 import type { Profile } from "@/types/profile";
 
 import EditProfileScreen from "./EditProfileScreen";
-import { emptyProfile, loadProfile, saveProfile } from "./profileStorage";
+import { fetchMyProfile, storeMyProfile } from "./myProfile";
+import { emptyProfile } from "./profileStorage";
 import { ProfileError, ProfileLoading } from "./ProfileStatus";
 
 type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; profile: Profile };
-
-/** 토큰이 있으면 서버의 내 정보, 없으면(아직 사용자를 안 만듦) 이 기기에 저장된 정보 */
-async function fetchProfile(): Promise<Profile> {
-  if (!getToken()) return loadProfile() ?? emptyProfile;
-  return toProfile(await getMyInfo());
-}
-
-/**
- * 서버에 저장.
- * - 토큰이 없으면 사용자를 만들고 토큰을 이 기기에 저장한다
- * - 토큰이 있으면 처음 불러온 값(initial)과 비교해 바뀐 항목만 보낸다. 바뀐 게 없으면 부르지 않는다
- */
-async function storeProfile(initial: Profile, profile: Profile) {
-  if (getToken()) {
-    const changes = toMyInfoChanges(initial, profile);
-    if (Object.keys(changes).length > 0) await updateMyInfo(changes);
-  } else {
-    const { token } = await createUser(toMyInfoRequest(profile));
-    setToken(token);
-  }
-  // 아직 서버와 연결하지 않은 화면(회식 참여, 회식방, 가는 길)이 읽도록 이 기기에도 남긴다
-  saveProfile(profile);
-}
 
 /**
  * /me — 홈의 내 정보 아이콘으로 들어오는 내 정보 수정.
@@ -54,8 +29,8 @@ export default function MyInfoScreen() {
 
   useEffect(() => {
     let ignore = false;
-    fetchProfile().then(
-      (profile) => !ignore && setState({ status: "ready", profile }),
+    fetchMyProfile().then(
+      (profile) => !ignore && setState({ status: "ready", profile: profile ?? emptyProfile }),
       (error) => !ignore && setState({ status: "error", message: errorMessage(error) }),
     );
     return () => {
@@ -67,10 +42,11 @@ export default function MyInfoScreen() {
 
   const goBack = () => router.back();
 
-  if (state.status === "loading") return <ProfileLoading onBack={goBack} />;
+  if (state.status === "loading") return <ProfileLoading title="내 정보 수정" onBack={goBack} />;
   if (state.status === "error") {
     return (
       <ProfileError
+        title="내 정보 수정"
         message={state.message}
         onBack={goBack}
         onRetry={() => setAttempt((count) => count + 1)}
@@ -96,7 +72,7 @@ function MyInfoForm({ initial, onDone }: { initial: Profile; onDone: () => void 
   const submit = async (profile: Profile) => {
     setSubmitting(true);
     try {
-      await storeProfile(initial, profile);
+      await storeMyProfile(initial, profile);
       if (isOpen.current) onDone();
     } catch (error) {
       // 입력한 내용은 그대로 두고 이유만 알려 준다

@@ -45,13 +45,20 @@ export default function JoinSteps({
   meeting,
   role,
   savedProfile,
+  exitHref,
+  submitting = false,
   onFinish,
 }: {
   meeting: JoinMeeting;
   role: JoinRole;
   /** 이 기기에 저장된 내 정보. 있으면 미리 채워 둔다 (예: 방장의 저장된 집 주소) */
   savedProfile: Profile | null;
-  onFinish: (draft: JoinDraft) => void;
+  /** 첫 단계에서 뒤로 가면 갈 곳 */
+  exitHref: string;
+  /** 저장 요청을 보내는 중. 두 번 누르지 못하게 마지막 버튼을 끈다 */
+  submitting?: boolean;
+  /** 마지막 버튼. 잘 끝나면 true (실패하면 새로고침해도 입력값이 남게 지우지 않는다) */
+  onFinish: (draft: JoinDraft) => boolean | Promise<boolean>;
 }) {
   const searchParams = useSearchParams();
   const storageKey = `hoesikday:join:v1:${meeting.id}:${role}`;
@@ -81,8 +88,7 @@ export default function JoinSteps({
   const { step, stepParam, goTo, goBack } = useUrlStep({
     lastStep,
     allowedStep,
-    // 첫 단계에서 뒤로 가면: 방장은 홈, 초대받은 사람은 보고 있던 회식방
-    exitHref: role === "host" ? "/" : `/meetings/${meeting.id}`,
+    exitHref,
   });
 
   // 다른 화면에 갔다가 ?step 없이 새로 들어오면 처음 상태로 (회식 만들기와 같은 이유)
@@ -110,9 +116,8 @@ export default function JoinSteps({
 
   const update = (patch: Partial<JoinDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const next = () => goTo(step + 1);
-  const finish = (value: JoinDraft) => {
-    removeSession(storageKey);
-    onFinish(value);
+  const finish = async (value: JoinDraft) => {
+    if (await onFinish(value)) removeSession(storageKey);
   };
 
   const progress = { step, total: steps.length, label: "참여 정보 입력 진행" };
@@ -206,8 +211,11 @@ export default function JoinSteps({
           cta={
             role === "host" ? (
               <>
-                <CtaButton onClick={() => finish(draft)}>회식방 열기</CtaButton>
+                <CtaButton disabled={submitting} onClick={() => finish(draft)}>
+                  회식방 열기
+                </CtaButton>
                 <CtaSubButton
+                  disabled={submitting}
                   onClick={() => {
                     // 건너뛰면 이 화면에서 바꾼 취향은 버리고 저장돼 있던 값(없으면 기본값) 그대로
                     const base = savedProfile ?? emptyProfile;
@@ -223,7 +231,9 @@ export default function JoinSteps({
                 </CtaSubButton>
               </>
             ) : (
-              <CtaButton onClick={() => finish(draft)}>회식 참여하기</CtaButton>
+              <CtaButton disabled={submitting} onClick={() => finish(draft)}>
+                회식 참여하기
+              </CtaButton>
             )
           }
         >

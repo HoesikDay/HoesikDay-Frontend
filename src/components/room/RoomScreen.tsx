@@ -45,7 +45,8 @@ type SheetName = "home" | "diet" | "date" | "place" | "confirm";
 /**
  * /meetings/[id] — 회식방 (Figma 05-01, 06, 06B, 07, 12).
  * 회식방 데이터와 내 정보는 브라우저 저장소에 있어서, 브라우저에서 그릴 때까지 "불러오는 중"을 보여준다.
- * ?tab= 으로 탭을 기억하고, 참여를 마치고 오면 ?joined=1 로 "참여했어요" 안내를 띄운다
+ * ?tab= 으로 탭을 기억하고, 참여를 마치고 오면 ?joined=1 로 "참여했어요" 안내를 띄운다.
+ * 회식을 만들 때 못 올린 후보가 있으면 ?notice=partial 로 알려 준다
  */
 export default function RoomScreen() {
   const { id } = useParams<{ id: string }>();
@@ -55,16 +56,23 @@ export default function RoomScreen() {
 
   const joined = searchParams.get("joined");
   // 참여를 마치고 돌아오면(joined가 바뀌면) 저장소에서 방을 새로 읽는다
-  return <RoomLoader key={`${id}:${joined ?? ""}`} roomId={id} justJoined={joined === "1"} />;
+  const notice =
+    joined === "1"
+      ? "회식에 참여했어요"
+      : searchParams.get("notice") === "partial"
+        ? "회식은 만들었지만 올리지 못한 후보가 있어요"
+        : null;
+  return <RoomLoader key={`${id}:${joined ?? ""}`} roomId={id} notice={notice} />;
 }
 
-function RoomLoader({ roomId, justJoined }: { roomId: string; justJoined: boolean }) {
+function RoomLoader({ roomId, notice }: { roomId: string; notice: string | null }) {
   const [initial] = useState(() => findRoom(roomId));
   if (!initial) return <RoomNotFound />;
-  return <RoomView initial={initial} justJoined={justJoined} />;
+  return <RoomView initial={initial} notice={notice} />;
 }
 
-function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean }) {
+/** notice: 들어오자마자 한 번 띄울 안내 */
+function RoomView({ initial, notice }: { initial: Room; notice: string | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -78,7 +86,7 @@ function RoomView({ initial, justJoined }: { initial: Room; justJoined: boolean 
   const [profile, setProfile] = useState<Profile>(() => loadProfile() ?? emptyProfile);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
-  const [toast, showToast] = useToast(justJoined ? "회식에 참여했어요" : null);
+  const [toast, showToast] = useToast(notice);
 
   const tabParam = searchParams.get("tab") as RoomTab | null;
   const tab: RoomTab = tabParam && roomTabs.includes(tabParam) ? tabParam : "member";

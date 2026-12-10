@@ -1,17 +1,23 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { CtaButton } from "@/components/common/BottomCta";
 import StepLayout from "@/components/common/StepLayout";
-import { saveCreatedRoom } from "@/components/room/roomStore";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useUrlStep } from "@/hooks/useUrlStep";
 import type { MeetingType } from "@/types/meeting";
 
-import { clearDraft, loadDraft, saveDraft } from "./draftStorage";
+import {
+  clearDraft,
+  getFinishedCount,
+  loadDraft,
+  saveDraft,
+  subscribeFinished,
+} from "./draftStorage";
 import { toDateKey } from "./format";
+import { fetchSavedOffice } from "./savedOffice";
 import AddPlaceSheet from "./sheets/AddPlaceSheet";
 import TimeWheelSheet from "./sheets/TimeWheelSheet";
 import AddressStep from "./steps/AddressStep";
@@ -28,14 +34,14 @@ const copyByType = {
     placeDescription: "후보를 올려두면 멤버들이 투표해요. 나중에 올려도 돼요",
     dateDescription: "후보 날짜를 모두 골라주세요. 멤버들이 되는 날을 투표해요",
     submitLabel: "회식 만들기",
-    defaultStart: 19 * 60, // 오후 7:00
+    defaultStart: 18 * 60, // 오후 6:00
   },
   flash: {
     placeDescription: "후보를 올려두면 같이 투표해요. 참여자도 나중에 더 올릴 수 있어요",
     dateDescription:
       "오늘이 골라져 있어요. 다른 날도 더 고를 수 있고, 참여자도 나중에 올릴 수 있어요",
     submitLabel: "번개 만들기",
-    defaultStart: 19 * 60 + 30, // 오후 7:30
+    defaultStart: 18 * 60, // 오후 6:00
   },
 } satisfies Record<MeetingType, unknown>;
 
@@ -80,8 +86,10 @@ function furthestAllowedStep(pickedType: MeetingType | null, draft: MeetingDraft
  */
 export default function CreateMeetingScreen() {
   const isClient = useIsClient();
+  // 회식을 다 만들면 숫자가 바뀌어서 입력 화면이 처음 상태로 다시 그려진다
+  const finishedCount = useSyncExternalStore(subscribeFinished, getFinishedCount, () => 0);
   if (!isClient) return <main className="min-h-dvh bg-white" />;
-  return <CreateMeetingFlow />;
+  return <CreateMeetingFlow key={finishedCount} />;
 }
 
 /**
@@ -135,6 +143,20 @@ function CreateMeetingFlow() {
     setSheet(null);
   }
 
+  // 지난번 회사 주소를 미리 채운다. 그사이 직접 고르거나 지웠으면 건드리지 않는다
+  const addressTouched = useRef(false);
+  useEffect(() => {
+    let ignore = false;
+    addressTouched.current = false;
+    fetchSavedOffice().then((office) => {
+      if (ignore || !office || addressTouched.current) return;
+      setDraft((current) => (current.address ? current : { ...current, address: office }));
+    });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   // 입력값이 바뀔 때마다 저장
   useEffect(() => {
     saveDraft({ pickedType, draft });
@@ -161,12 +183,9 @@ function CreateMeetingFlow() {
 
   const submit = () => {
     if (!draft.address) return;
-    // TODO: 회식 생성 API가 생기면 draft를 보내고, 응답으로 받은 회식 id를 쓴다
-    const meetingId = saveCreatedRoom({ ...draft, address: draft.address });
-    clearDraft();
-    // 다음은 방장 참여 정보 입력 (Figma 04).
-    // replace: 다 만든 뒤 뒤로가기를 해도 만들기 화면으로 돌아오지 않게
-    router.replace(`/meetings/${meetingId}/join?role=host`);
+    // 다음은 방장 정보 입력 (Figma 04). 회식은 거기서 "회식방 열기"를 눌러야 만들어진다
+    saveDraft({ pickedType, draft });
+    router.push("/meetings/new/host");
   };
 
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -215,7 +234,13 @@ function CreateMeetingFlow() {
             </CtaButton>
           }
         >
-          <AddressStep address={draft.address} onChange={(address) => update({ address })} />
+          <AddressStep
+            address={draft.address}
+            onChange={(address) => {
+              addressTouched.current = true;
+              update({ address });
+            }}
+          />
         </StepLayout>
       )}
 

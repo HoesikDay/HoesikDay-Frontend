@@ -1,4 +1,4 @@
-import type { MeetingDraft } from "@/components/create-meeting/types";
+import type { ReadyDraft } from "@/components/create-meeting/roomRequest";
 import { loadSession, saveSession } from "@/lib/sessionStore";
 
 import { mockRooms } from "./mockRooms";
@@ -11,26 +11,16 @@ import type { Room } from "./types";
  * TODO: 회식 조회·투표·확정 API가 생기면 이 파일 대신 API를 부른다
  */
 const roomKey = (id: string) => `hoesikday:room:v2:${id}`;
-const CREATED_KEY = "hoesikday:created-rooms:v2";
 const DELETED_KEY = "hoesikday:deleted-rooms:v1";
-
-function loadCreatedRooms() {
-  return loadSession<Room[]>(CREATED_KEY) ?? [];
-}
 
 function loadDeletedIds() {
   return loadSession<string[]>(DELETED_KEY) ?? [];
 }
 
-/** 회식방 찾기: 방에서 바꾼 내용 → 방금 만든 방 → 확인용 목업 순서. 없거나 삭제했으면 null (없는 회식) */
+/** 회식방 찾기: 만들었거나 바꾼 방 → 확인용 목업 순서. 없거나 삭제했으면 null (없는 회식) */
 export function findRoom(id: string): Room | null {
   if (loadDeletedIds().includes(id)) return null;
-  return (
-    loadSession<Room>(roomKey(id)) ??
-    loadCreatedRooms().find((room) => room.id === id) ??
-    mockRooms.find((room) => room.id === id) ??
-    null
-  );
+  return loadSession<Room>(roomKey(id)) ?? mockRooms.find((room) => room.id === id) ?? null;
 }
 
 /* ── 화면이 방 데이터를 구독하는 부분 ──
@@ -83,11 +73,12 @@ export function markRoomJoined(id: string) {
   if (room) saveRoom({ ...room, joined: true });
 }
 
-/** 회식 만들기를 마치면 방을 만들고 id를 돌려준다. 멤버는 방장인 나 혼자 */
-export function saveCreatedRoom(
-  draft: MeetingDraft & { address: NonNullable<MeetingDraft["address"]> },
-) {
-  const id = `local-${Date.now()}`;
+/**
+ * 회식 만들기를 마치면 만든 방을 이 탭에 저장한다. 멤버는 방장인 나 혼자.
+ * 같은 id의 목업 방이 있거나 지운 적이 있어도 방금 만든 방이 열린다
+ * TODO: 회식 상세 API를 연동하면 지운다
+ */
+export function saveCreatedRoom(id: string, draft: ReadyDraft) {
   const room: Room = {
     id,
     name: draft.name.trim(),
@@ -134,6 +125,9 @@ export function saveCreatedRoom(
     ],
     confirmed: null,
   };
-  saveSession(CREATED_KEY, [...loadCreatedRooms(), room]);
-  return id;
+  saveSession(
+    DELETED_KEY,
+    loadDeletedIds().filter((deletedId) => deletedId !== id),
+  );
+  saveRoom(room);
 }

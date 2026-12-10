@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "회식 참여 · 회식날",
 };
 
-/** /meetings/[id]/join — 참여 정보 입력 (방장: ?role=host) */
+/** /meetings/[id]/join — 초대받은 사람의 참여 정보 입력 */
 export default function JoinPage() {
   // 화면이 주소의 [id]와 ?step= 값을 읽기 때문에 Suspense로 감싼다 (Next.js 권장)
   return (
