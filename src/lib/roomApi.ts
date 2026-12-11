@@ -36,6 +36,14 @@ export function addVenueCandidate(roomId: number, body: VenueCandidateRequest) {
   return api<unknown>(`/api/rooms/${roomId}/venue-candidates`, { method: "POST", body });
 }
 
+/** 초대 미리보기의 장소 후보: 이름·종류·역만 (표 수·투표자·올린 사람·금액·지도 링크 없음) */
+export interface VenueCandidatePreview {
+  name: string;
+  category: RestaurantCategory;
+  /** "역" 없는 이름. 검색한 가게가 2km 안에 역이 없으면 null */
+  station: { stationId: number; name: string } | null;
+}
+
 /** GET /api/rooms/invite/{code} 응답: 참여 전에 보는 회식 정보 (멤버 목록은 없다) */
 export interface InvitePreview {
   title: string;
@@ -57,6 +65,10 @@ export interface InvitePreview {
   /** 확정됐으면 "2026-12-18", 아니면 null */
   confirmedDate: string | null;
   confirmedPlaceName: string | null;
+  /** 날짜 후보 "2026-12-18", 날짜순. 확정됐거나 없으면 [] (null은 오지 않는다) */
+  dateOptions: string[];
+  /** 장소 후보, 올린 순서. 확정됐거나 없으면 [] (null은 오지 않는다) */
+  venueCandidates: VenueCandidatePreview[];
   /** 토큰을 보냈으면 true/false, 안 보냈으면 null */
   alreadyJoined: boolean | null;
   /** 이미 참여 중이면 회식 번호, 아니면 null */
