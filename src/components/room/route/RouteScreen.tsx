@@ -9,12 +9,14 @@ import houseIcon from "@/assets/images/icons/house.png";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
+import Toast, { useToast } from "@/components/common/Toast";
 import HomeSheet from "@/components/profile/sheets/HomeSheet";
+import { errorMessage } from "@/lib/api";
 import type { HomeLocation } from "@/types/profile";
 
+import { updateMyHomeOrDiet } from "../memberActions";
 import { formatWon, lastTrainStatus } from "../roomLogic";
 import { RoomGate } from "../RoomStatus";
-import { saveRoom } from "../roomStore";
 import type { PlaceCandidate, Room } from "../types";
 import RouteCard from "./RouteCard";
 import {
@@ -71,10 +73,20 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
     else router.replace(roomHref);
   };
 
-  /** 집 바꾸기. 회식방 내 정보에도 바로 반영된다 (TODO: 5-1b에서 PATCH /api/users/me) */
-  const saveHome = (next: HomeLocation) => {
-    saveRoom({ ...room, myProfile: { ...room.myProfile, home: next } });
-    setEditingHome(false);
+  /** 집 바꾸기 (내 정보에 저장, 회식방 내 정보에도 바로 반영). 실패하면 시트를 열어 둔 채 알려 준다 */
+  const [toast, showToast] = useToast();
+  const [savingHome, setSavingHome] = useState(false);
+  const saveHome = async (next: HomeLocation) => {
+    if (savingHome) return;
+    setSavingHome(true);
+    try {
+      await updateMyHomeOrDiet(room, { home: next });
+      setEditingHome(false);
+    } catch (error) {
+      showToast(errorMessage(error));
+    } finally {
+      setSavingHome(false);
+    }
   };
 
   const needsHome = direction === "home" && !home;
@@ -122,6 +134,7 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
       {editingHome && (
         <HomeSheet initial={home} onClose={() => setEditingHome(false)} onConfirm={saveHome} />
       )}
+      <Toast message={toast} />
     </main>
   );
 }

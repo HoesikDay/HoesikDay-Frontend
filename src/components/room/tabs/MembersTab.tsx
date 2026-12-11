@@ -111,8 +111,8 @@ export default function MembersTab({
               </div>
               {isMemberHost && <Tag className="ml-3">방장</Tag>}
               {!isMemberHost && member.required && <Tag className="ml-3">필수</Tag>}
-              {/* 방장만 다른 멤버를 필수로 지정할 수 있다 */}
-              {host && !isMemberHost && (
+              {/* 방장만, 공식 회식에서만 다른 멤버를 필수로 지정할 수 있다 */}
+              {host && room.type === "official" && !isMemberHost && (
                 <button
                   type="button"
                   onClick={() => onToggleRequired(member.id)}
