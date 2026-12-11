@@ -4,19 +4,19 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
-import PageHeader from "@/components/common/PageHeader";
-import LockedPreview from "@/components/room/LockedPreview";
 import { RoomLoadError, RoomLoading, RoomNotFound } from "@/components/room/RoomStatus";
 import { getInvitePreview } from "@/lib/roomApi";
 
+import InviteCandidates from "./InviteCandidates";
 import InviteHeader from "./InviteHeader";
-import { meetingTypeOf, prepareJoinedRoom } from "./inviteRoom";
+import { prepareJoinedRoom } from "./inviteRoom";
 import { useInviteLoad } from "./useInviteLoad";
 
 /**
  * /invite/[code] — 초대 링크로 들어온 사람이 참여 전에 보는 화면 (Figma 05-01).
- * 회식 이름·종류·초대한 사람·시간·참여 인원·확정된 날짜와 장소까지만 보여 주고,
- * 멤버와 투표는 "참여하면 볼 수 있어요"로 가린다.
+ * 회식 이름·종류·초대한 사람·시간·참여 인원을 보여 주고,
+ * 아래에 날짜·장소 후보(확정됐으면 확정 내용)를 한 화면에 보여 준다 (InviteCandidates).
+ * 누가 오는지와 투표 현황은 참여한 사람만 볼 수 있어서 보여 주지 않는다.
  * - 이미 참여한 회식이면 회식방으로 바로
  * - 없는 초대 코드면 "없는 회식"
  */
@@ -42,9 +42,8 @@ export default function InviteScreen() {
 
   return (
     <main className="min-h-dvh bg-white pb-[130px]">
-      <PageHeader onBack={() => router.push("/")} title={preview.title} />
-      <InviteHeader preview={preview} />
-      <LockedPreview type={meetingTypeOf(preview)} />
+      <InviteHeader preview={preview} onBack={() => router.push("/")} />
+      <InviteCandidates preview={preview} />
       <BottomCtaBar>
         <CtaButton onClick={() => router.push(`/invite/${code}/join`)}>회식 참여하기</CtaButton>
       </BottomCtaBar>

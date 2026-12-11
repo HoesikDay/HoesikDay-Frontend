@@ -1,68 +1,112 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
-import flashIcon from "@/assets/images/home/meeting-flash.png";
-import Tag from "@/components/common/Tag";
-import { formatDateLong } from "@/components/room/roomLogic";
+import backIcon from "@/assets/icons/back.svg";
+import flashIcon from "@/assets/icons/flash.svg";
+import lockIcon from "@/assets/icons/lock-small.svg";
 import type { InvitePreview } from "@/lib/roomApi";
 
-import { toMinutes } from "./inviteRoom";
+import { isInviteConfirmed } from "./inviteRoom";
 
 /**
- * 초대 링크 미리보기 윗부분 (Figma 05-01).
- * 종류·확정 이름표 → 회식 이름 → "○○님이 초대했어요" → 요약 줄 → (확정됐으면 날짜·장소 띠).
- * 회식방 윗부분(RoomHeader)과 같은 모양이고, 미리보기 응답만으로 그린다
+ * 초대 미리보기 윗부분 (Figma 05-01B · 초대장).
+ * 연보라 배경 위에 "○○님이 회식에 초대했어요" → 회식 이름 → 종류·상태 이름표,
+ * 그 아래 배경에 걸친 흰 티켓 카드에 시간·출발 동네·참여 인원을 보여 준다
  */
-export default function InviteHeader({ preview }: { preview: InvitePreview }) {
-  const confirmed = Boolean(preview.confirmedDate && preview.confirmedPlaceName);
-  const summary = [
-    `${preview.hostOfficeArea} 출발`,
-    `${preview.startTime}~${preview.endTime}`,
-    `${preview.memberCount}명 참여`,
-  ].join(" · ");
+export default function InviteHeader({
+  preview,
+  onBack,
+}: {
+  preview: InvitePreview;
+  onBack: () => void;
+}) {
+  const confirmed = isInviteConfirmed(preview);
 
   return (
-    <section className="px-6 pt-3">
-      <div className="flex gap-1.5">
-        {preview.type === "OFFICIAL" ? (
-          <Tag>공식 회식</Tag>
-        ) : (
-          <Tag>
-            <Image src={flashIcon} alt="" sizes="14px" draggable={false} className="size-3.5" />
-            번개
-          </Tag>
-        )}
-        {confirmed && <Tag>확정</Tag>}
+    <header>
+      {/* pb-[66px] 중 41px 만큼 아래 티켓 카드가 겹쳐 올라온다 */}
+      <div className="bg-[#f4f1ff] pb-[66px]">
+        <div className="flex h-[52px] items-center pl-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="뒤로 가기"
+            className="flex size-11 items-center justify-center"
+          >
+            <Image src={backIcon} alt="" draggable={false} />
+          </button>
+        </div>
+
+        <div className="flex flex-col items-start gap-2.5 px-6 pt-1.5">
+          <div className="flex max-w-full items-center gap-2">
+            <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-primary text-small leading-[1.4] font-bold text-white">
+              {preview.hostName.slice(0, 1)}
+            </span>
+            <p className="min-w-0 truncate text-sub leading-[1.4] font-medium text-gray-700">
+              {preview.hostName}님이 회식에 초대했어요
+            </p>
+          </div>
+
+          <h1 className="text-[30px] leading-[1.2] font-black tracking-[-1px] break-keep text-gray-900">
+            {preview.title}
+          </h1>
+
+          <div className="flex gap-1.5">
+            <Chip>
+              {preview.type === "OFFICIAL" ? (
+                <span className="font-bold text-gray-700">공식 회식</span>
+              ) : (
+                <>
+                  <Image src={flashIcon} alt="" draggable={false} />
+                  <span className="font-bold text-gray-700">번개</span>
+                </>
+              )}
+            </Chip>
+            <Chip>
+              <span className="font-medium text-primary">{confirmed ? "확정" : "투표 중"}</span>
+            </Chip>
+          </div>
+        </div>
       </div>
 
-      <h1 className="mt-2 text-title1 text-gray-900">{preview.title}</h1>
-
-      <div className="mt-[15px] flex items-center rounded-xl bg-primary-50 px-3.5 py-[12px]">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-body font-bold text-white">
-          {preview.hostName.slice(0, 1)}
-        </span>
-        <div className="ml-2.5 min-w-0">
-          <p className="text-sub font-bold text-primary-dark">{preview.hostName}님이 초대했어요</p>
-          <p className="text-caption text-gray-600">
-            {preview.type === "FLASH"
-              ? "오늘 갈 사람을 모으고 있어요"
-              : "함께 일정과 장소를 정하고 있어요"}{" "}
-            · {preview.memberCount}명 참여 중
+      {/* 티켓 카드 */}
+      <div className="relative mx-5 -mt-[41px] rounded-xl bg-white shadow-[0_8px_24px_#1a1f2914,0_1px_2px_#1a1f290f]">
+        <dl className="flex gap-4 px-5 pt-4 pb-3.5 leading-[1.4]">
+          <InfoItem label="시간" value={`${preview.startTime} – ${preview.endTime}`} />
+          <InfoItem label="출발" value={preview.hostOfficeArea} />
+        </dl>
+        <div className="px-4">
+          <div className="border-t-[1.5px] border-dashed border-gray-200" />
+        </div>
+        <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-3.5 leading-[1.4]">
+          <p className="shrink-0 text-label leading-[1.4] text-gray-700">
+            <b className="font-bold text-gray-900">{preview.memberCount}명</b> 참여 중
+          </p>
+          <p className="flex min-w-0 items-center gap-1 text-small leading-[1.4] text-gray-500">
+            <Image src={lockIcon} alt="" draggable={false} className="shrink-0" />
+            <span className="truncate">멤버는 참여 후에 볼 수 있어요</span>
           </p>
         </div>
       </div>
+    </header>
+  );
+}
 
-      <p className="mt-1.5 text-sub text-gray-600">{summary}</p>
+/** 연보라 배경 위 흰 이름표 */
+function Chip({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-[3px] rounded-[6px] bg-white px-2.5 py-[5px] text-caption leading-[1.4]">
+      {children}
+    </span>
+  );
+}
 
-      {preview.confirmedDate && preview.confirmedPlaceName && (
-        <div className="mt-4 flex h-[73px] w-full flex-col justify-center rounded-xl bg-primary-50 px-4">
-          <span className="block truncate text-body font-bold text-primary-dark">
-            {formatDateLong(preview.confirmedDate, toMinutes(preview.startTime))}
-          </span>
-          <span className="block truncate text-caption text-gray-700">
-            {preview.confirmedPlaceName}에서 만나요
-          </span>
-        </div>
-      )}
-    </section>
+/** "시간 / 19:30 – 22:30" */
+function InfoItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <dt className="text-small leading-[1.4] font-medium text-gray-500">{label}</dt>
+      <dd className="truncate text-body leading-[1.4] font-bold text-gray-900">{value}</dd>
+    </div>
   );
 }
