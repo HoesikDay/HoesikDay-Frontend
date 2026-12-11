@@ -94,3 +94,40 @@ export function joinRoomByInvite(code: string, body: JoinRoomRequest) {
     body,
   });
 }
+
+/** GET /api/rooms 응답 한 줄: 홈 "내 회식" 목록. 지금 참여 중인 회식만 온다 (나간·삭제된 회식 제외) */
+export interface MyRoom {
+  roomId: number;
+  title: string;
+  type: "OFFICIAL" | "FLASH";
+  /** 내가 방장인지 */
+  host: boolean;
+  /** 진행 중(미확정) / 확정(날짜 안 지남, 당일 포함) / 완료(확정 날짜 지남) */
+  progress: "PLANNING" | "CONFIRMED" | "DONE";
+  progressLabel: string;
+  /** **내가** 이 회식에 설정한 회사의 짧은 지역 이름 (사람마다 다를 수 있다) */
+  officeArea: string;
+  /** "19:30" */
+  startTime: string;
+  /** "2026-12-18". 확정 전이면 null */
+  confirmedDate: string | null;
+  confirmedPlaceName: string | null;
+}
+
+/**
+ * 내 회식 목록. 순서는 서버가 정한다: 진행 중(최근 참여 순) → 확정(가까운 날짜 순) → 완료(최근 날짜 순).
+ * 탭(전체·내가 만든·초대받은)은 전체를 한 번 받아 host로 나눈다
+ */
+export function getMyRooms() {
+  return api<MyRoom[]>("/api/rooms?filter=ALL");
+}
+
+/** 회식 삭제 (방장만). 방장이 아니면 ROOM_403_2, 이미 없으면 ROOM_404 */
+export function requestDeleteRoom(roomId: number) {
+  return api<null>(`/api/rooms/${roomId}`, { method: "DELETE" });
+}
+
+/** 회식방 나가기 (멤버만). 방장이면 ROOM_403_1, 이미 없으면 ROOM_404. 이 회식의 내 날짜 투표도 지워진다 */
+export function requestLeaveRoom(roomId: number) {
+  return api<null>(`/api/rooms/${roomId}/members/me`, { method: "DELETE" });
+}

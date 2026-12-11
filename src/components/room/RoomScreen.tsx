@@ -16,6 +16,8 @@ import { emptyProfile, loadProfile, saveProfile } from "@/components/profile/pro
 import DietSheet from "@/components/profile/sheets/DietSheet";
 import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { useIsClient } from "@/hooks/useIsClient";
+import { errorMessage, isRoomNotFound } from "@/lib/api";
+import { requestLeaveRoom } from "@/lib/roomApi";
 import type { Profile } from "@/types/profile";
 
 import RoomHeader from "./RoomHeader";
@@ -29,7 +31,14 @@ import {
   tabsOf,
 } from "./roomLogic";
 import { RoomLoading, RoomNotFound } from "./RoomStatus";
-import { findRoom, getRoomSnapshot, leaveRoom, saveRoom, subscribeRooms } from "./roomStore";
+import {
+  findRoom,
+  getRoomSnapshot,
+  isServerRoom,
+  leaveRoom,
+  saveRoom,
+  subscribeRooms,
+} from "./roomStore";
 import RoomTabs from "./RoomTabs";
 import ConfirmSheet from "./sheets/ConfirmSheet";
 import DateWheelSheet from "./sheets/DateWheelSheet";
@@ -222,7 +231,19 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
     );
   }
 
-  const leave = () => {
+  // 서버에서 나간 뒤 이 탭에 저장한 방도 지운다. 이미 없는 회식(ROOM_404)이면 나간 것으로 본다
+  const leave = async () => {
+    setConfirmingLeave(false);
+    if (isServerRoom(room)) {
+      try {
+        await requestLeaveRoom(Number(room.id));
+      } catch (error) {
+        if (!isRoomNotFound(error)) {
+          showToast(errorMessage(error));
+          return;
+        }
+      }
+    }
     leaveRoom(room.id);
     router.replace("/");
   };
