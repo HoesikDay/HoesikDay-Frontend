@@ -9,7 +9,6 @@ import { getInvitePreview } from "@/lib/roomApi";
 
 import InviteCandidates from "./InviteCandidates";
 import InviteHeader from "./InviteHeader";
-import { prepareJoinedRoom } from "./inviteRoom";
 import { useInviteLoad } from "./useInviteLoad";
 
 /**
@@ -30,10 +29,9 @@ export default function InviteScreen() {
 
   useEffect(() => {
     if (!preview || joinedRoomId === null) return;
-    const id = prepareJoinedRoom(joinedRoomId, code, preview);
     // replace: 뒤로가기로 초대 화면에 돌아와 다시 회식방으로 튕기지 않게
-    router.replace(`/meetings/${id}`);
-  }, [router, code, preview, joinedRoomId]);
+    router.replace(`/meetings/${joinedRoomId}`);
+  }, [router, preview, joinedRoomId]);
 
   if (state.status === "notFound") return <RoomNotFound />;
   if (state.status === "error") return <RoomLoadError message={state.message} onRetry={retry} />;

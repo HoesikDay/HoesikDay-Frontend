@@ -1,5 +1,8 @@
+import type { Station } from "@/types/location";
+
 import { api } from "./api";
 import type { RestaurantCategory } from "./restaurantApi";
+import type { DietCode } from "./userApi";
 
 /** 회식 API */
 
@@ -130,4 +133,79 @@ export function requestDeleteRoom(roomId: number) {
 /** 회식방 나가기 (멤버만). 방장이면 ROOM_403_1, 이미 없으면 ROOM_404. 이 회식의 내 날짜 투표도 지워진다 */
 export function requestLeaveRoom(roomId: number) {
   return api<null>(`/api/rooms/${roomId}/members/me`, { method: "DELETE" });
+}
+
+/** 못 먹는 음식 (내 정보 값) */
+export interface DietTag {
+  code: DietCode;
+  label: string;
+}
+
+/** 회식 상세의 멤버 한 명. 집·회사는 없다 */
+export interface RoomMemberResponse {
+  memberId: number;
+  name: string;
+  host: boolean;
+  required: boolean;
+  /** 기본 true. 갑자기 못 가면 false ("불참") */
+  attending: boolean;
+  /** 이 회식에서 술을 마시는지 */
+  drinks: boolean;
+  dietTags: DietTag[];
+  dietNote: string | null;
+  /** 나인지 */
+  me: boolean;
+}
+
+/** 회식 상세의 "내 정보" (본인 집 포함). 술·회사는 이 회식 값, 집·못 먹는 음식은 내 정보 값 */
+export interface MyRoomMemberResponse {
+  memberId: number;
+  /** 집을 아직 정하지 않았으면 STA이고 둘 다 null */
+  homeType: "STA" | "ADD";
+  homeStation: Station | null;
+  homeRoadAddress: string | null;
+  officeRoadAddress: string;
+  /** 예전 데이터는 null */
+  officeAddressKey: string | null;
+  /** 이 회식 회사의 짧은 지역 이름 */
+  officeArea: string;
+  attending: boolean;
+  drinks: boolean;
+  dietTags: DietTag[];
+  dietNote: string | null;
+}
+
+/** GET /api/rooms/{roomId} 응답: 회식방 화면의 회식 정보와 멤버 */
+export interface RoomDetail {
+  roomId: number;
+  title: string;
+  type: "OFFICIAL" | "FLASH";
+  /** 초대 코드 (초대 링크 /invite/{code}) */
+  code: string;
+  /** 내가 방장인지 */
+  host: boolean;
+  progress: MyRoom["progress"];
+  progressLabel: string;
+  startTime: string;
+  endTime: string;
+  duration: InvitePreview["duration"];
+  durationLabel: string;
+  /** 공식 회식만, 없으면 null */
+  budgetPerPerson: number | null;
+  /** "안 돼요" 익명 (공식 회식만). 번개는 항상 false */
+  anonymous: boolean;
+  confirmedDate: string | null;
+  confirmedPlaceName: string | null;
+  confirmedDateOptionId: number | null;
+  confirmedVenueCandidateId: number | null;
+  confirmedAt: string | null;
+  memberCount: number;
+  /** 방장 먼저, 그다음 참여한 순서 */
+  members: RoomMemberResponse[];
+  me: MyRoomMemberResponse;
+}
+
+/** 회식 상세. 지금 참여 중인 사람만 볼 수 있다. 참여자가 아니면(나간 사람 포함) ROOM_404 */
+export function getRoomDetail(roomId: number) {
+  return api<RoomDetail>(`/api/rooms/${roomId}`);
 }

@@ -16,8 +16,8 @@ import { avatarColorClass, isHost, memberName, orderedMembers } from "../roomLog
 import type { Room, RoomMember } from "../types";
 
 /**
- * 멤버 탭 (Figma 06-01 방장, 07-01 참석자, 05-01 참여 전).
- * 초대 링크 카드 → 멤버 목록 → 내 정보 (참여한 사람만)
+ * 멤버 탭 (Figma 06-01 방장, 07-01 참석자).
+ * 초대 링크 카드 → 멤버 목록 → 내 정보
  */
 export default function MembersTab({
   room,
@@ -130,8 +130,8 @@ export default function MembersTab({
         })}
       </ul>
 
-      {/* 내 정보 (참여한 사람만) */}
-      {room.joined && me && (
+      {/* 내 정보 */}
+      {me && (
         <>
           <div className="mt-[29px] h-3 bg-gray-100" />
           <section className="px-6 pt-6">

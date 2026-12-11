@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import bookmarkIcon from "@/assets/icons/bookmark.svg";
 import bookmarkFilledIcon from "@/assets/icons/bookmark-filled.svg";
@@ -11,11 +11,10 @@ import SearchInput from "@/components/common/SearchInput";
 import Toast, { useToast } from "@/components/common/Toast";
 import { formatDistance } from "@/components/create-meeting/format";
 import { placeCategories, type PlaceCategory } from "@/components/create-meeting/types";
-import { useIsClient } from "@/hooks/useIsClient";
 
 import { canAddCandidate, formatWon, newPlaceCandidate } from "../roomLogic";
-import { RoomLoading, RoomNotFound } from "../RoomStatus";
-import { findRoom, getRoomSnapshot, saveRoom, subscribeRooms } from "../roomStore";
+import { RoomGate } from "../RoomStatus";
+import { saveRoom } from "../roomStore";
 import type { Room } from "../types";
 import { categoryStyle, mockAreaRestaurants, type AreaRestaurant } from "./areaRestaurants";
 
@@ -26,27 +25,17 @@ import { categoryStyle, mockAreaRestaurants, type AreaRestaurant } from "./areaR
  */
 export default function AreaScreen() {
   const { id } = useParams<{ id: string }>();
-  const isClient = useIsClient();
-  if (!isClient) return <RoomLoading />;
-  return <AreaLoader key={id} roomId={id} />;
+  return (
+    <RoomGate key={id} roomId={id}>
+      {(room) => <AreaView room={room} />}
+    </RoomGate>
+  );
 }
 
-function AreaLoader({ roomId }: { roomId: string }) {
-  const [initial] = useState(() => findRoom(roomId));
-  if (!initial) return <RoomNotFound />;
-  return <AreaView initial={initial} />;
-}
-
-function AreaView({ initial }: { initial: Room }) {
+/** room: roomStore의 방. 책갈피로 후보를 올리면 장소 탭에도 바로 보인다 */
+function AreaView({ room }: { room: Room }) {
   const router = useRouter();
   const area = useSearchParams().get("name") ?? "";
-  // 회식방 화면과 같은 저장소를 구독한다. 책갈피로 후보를 올리면 장소 탭에도 바로 보인다
-  const room =
-    useSyncExternalStore(
-      subscribeRooms,
-      () => getRoomSnapshot(initial.id),
-      () => null,
-    ) ?? initial;
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PlaceCategory | null>(null);
@@ -55,7 +44,7 @@ function AreaView({ initial }: { initial: Room }) {
 
   const station = `${area}역`;
   const info = room.areas.find((item) => item.name === area);
-  const canAdd = room.joined && canAddCandidate(room);
+  const canAdd = canAddCandidate(room);
   const keyword = query.trim();
   const shown = restaurants.filter(
     (restaurant) =>

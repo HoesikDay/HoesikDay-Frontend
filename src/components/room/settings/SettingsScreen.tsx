@@ -13,14 +13,13 @@ import {
   endTimeLabel,
   formatKoreanTime,
 } from "@/components/create-meeting/format";
-import { useIsClient } from "@/hooks/useIsClient";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import { requestDeleteRoom } from "@/lib/roomApi";
 import { addressDetail } from "@/types/location";
 
 import { formatWon, isHost } from "../roomLogic";
-import { RoomLoading, RoomNotFound } from "../RoomStatus";
-import { deleteRoom, findRoom, isServerRoom, saveRoom } from "../roomStore";
+import { RoomGate, RoomLoading } from "../RoomStatus";
+import { forgetRoom, saveRoom } from "../roomStore";
 import type { Room } from "../types";
 import BudgetSheet from "./sheets/BudgetSheet";
 import DurationSheet from "./sheets/DurationSheet";
@@ -36,29 +35,24 @@ type SheetName = "name" | "office" | "time" | "duration" | "budget";
  */
 export default function SettingsScreen() {
   const { id } = useParams<{ id: string }>();
-  const isClient = useIsClient();
-  if (!isClient) return <RoomLoading />;
-  return <SettingsLoader key={id} roomId={id} />;
+  return (
+    <RoomGate key={id} roomId={id}>
+      {(room) => (isHost(room) ? <SettingsView room={room} /> : <BackToRoom roomId={room.id} />)}
+    </RoomGate>
+  );
 }
 
-function SettingsLoader({ roomId }: { roomId: string }) {
+/** 방장이 아니면(주소로 직접 들어온 경우) 회식방으로 돌려보낸다 */
+function BackToRoom({ roomId }: { roomId: string }) {
   const router = useRouter();
-  const [room] = useState(() => findRoom(roomId));
-  const allowed = room !== null && room.joined && isHost(room);
-
-  // 방장이 아니면(주소로 직접 들어온 경우) 회식방으로 돌려보낸다
   useEffect(() => {
-    if (room && !allowed) router.replace(`/meetings/${room.id}`);
-  }, [room, allowed, router]);
-
-  if (!room) return <RoomNotFound />;
-  if (!allowed) return <RoomLoading />;
-  return <SettingsView initial={room} />;
+    router.replace(`/meetings/${roomId}`);
+  }, [router, roomId]);
+  return <RoomLoading />;
 }
 
-function SettingsView({ initial }: { initial: Room }) {
+function SettingsView({ room }: { room: Room }) {
   const router = useRouter();
-  const [room, setRoom] = useState(initial);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [toast, showToast] = useToast();
@@ -68,11 +62,9 @@ function SettingsView({ initial }: { initial: Room }) {
   const durationLabel = durationOptions.find((option) => option.value === room.duration)!.label;
   const endsAt = `${endTimeLabel(room.startMinutes, room.duration)}에 끝나요 · 막차 계산에 써요`;
 
-  /** 바꾸고 저장한 뒤 시트를 닫는다 (TODO: PATCH /api/rooms/{id}) */
+  /** 바꾸고 시트를 닫는다. 회식방 화면에도 바로 반영된다 (TODO: 5-6에서 PATCH /api/rooms/{id}, 지금은 새로고침하면 사라진다) */
   const update = (patch: Partial<Room>) => {
-    const next = { ...room, ...patch };
-    setRoom(next);
-    saveRoom(next);
+    saveRoom({ ...room, ...patch });
     setSheet(null);
   };
 
@@ -82,20 +74,18 @@ function SettingsView({ initial }: { initial: Room }) {
     else router.replace(roomHref);
   };
 
-  // 서버에서 삭제한 뒤 이 탭에 저장한 방도 지운다. 이미 없는 회식(ROOM_404)이면 삭제된 것으로 본다
+  // 이미 없는 회식(ROOM_404)이면 삭제된 것으로 본다
   const remove = async () => {
     setConfirmingDelete(false);
-    if (isServerRoom(room)) {
-      try {
-        await requestDeleteRoom(Number(room.id));
-      } catch (error) {
-        if (!isRoomNotFound(error)) {
-          showToast(errorMessage(error));
-          return;
-        }
+    try {
+      await requestDeleteRoom(Number(room.id));
+    } catch (error) {
+      if (!isRoomNotFound(error)) {
+        showToast(errorMessage(error));
+        return;
       }
     }
-    deleteRoom(room.id);
+    forgetRoom(room.id);
     router.replace("/");
   };
 

@@ -23,8 +23,7 @@ export const isHost = (room: Room) => room.hostId === room.myId;
  * 날짜·장소 후보를 올릴 수 있는지.
  * 공식 회식은 방장만, 번개는 참여한 사람 누구나 (Figma 07N)
  */
-export const canAddCandidate = (room: Room) =>
-  isHost(room) || (room.type === "flash" && room.joined);
+export const canAddCandidate = (room: Room) => isHost(room) || room.type === "flash";
 
 /** 후보를 지울 수 있는지: 방장은 전부, 번개에서는 내가 올린 것만 */
 export const canDeleteCandidate = (room: Room, addedBy: string) =>
@@ -58,12 +57,10 @@ export function newPlaceCandidate(
 /* ── 초대 링크 ─────────────────────────── */
 
 /**
- * 초대 링크: {프론트 주소}/invite/{code}.
- * 초대 코드가 없는 확인용 목업 방은 회식방 주소로 대신한다
+ * 초대 링크: {프론트 주소}/invite/{code}
  */
 export function inviteUrlOf(room: Room) {
-  const path = room.code ? `/invite/${room.code}` : `/meetings/${room.id}`;
-  return window.location.origin + path;
+  return `${window.location.origin}/invite/${room.code}`;
 }
 
 /* ── 탭 ─────────────────────────────── */
