@@ -221,7 +221,7 @@ function DateCard({
       </div>
 
       {onDelete && (
-        <div className="mt-1 flex justify-end">
+        <div className="mt-1 flex translate-y-2 justify-end">
           <button type="button" onClick={onDelete} className="px-0.5 text-caption text-gray-500">
             삭제
           </button>
