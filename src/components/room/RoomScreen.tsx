@@ -19,17 +19,10 @@ import { requestLeaveRoom } from "@/lib/roomApi";
 import type { Profile } from "@/types/profile";
 
 import RoomHeader from "./RoomHeader";
-import {
-  canAddCandidate,
-  formatDateLong,
-  inviteUrlOf,
-  isHost,
-  newPlaceCandidate,
-  roomTabs,
-  tabsOf,
-} from "./roomLogic";
+import { formatDateLong, inviteUrlOf, isHost, roomTabs, tabsOf } from "./roomLogic";
 import { addDate, deleteDate, voteDate } from "./dateActions";
 import { toggleRequired, updateMyHomeOrDiet, updateMyRoomInfo } from "./memberActions";
+import { addPlace, deletePlace, votePlace } from "./placeActions";
 import { RoomGate } from "./RoomStatus";
 import { forgetRoom, saveRoom } from "./roomStore";
 import RoomTabs from "./RoomTabs";
@@ -163,34 +156,13 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
     if (await save(() => addDate(room, date))) setSheet(null);
   };
 
-  /* ── 장소 ── */
-  const votePlace = (placeId: string) => {
-    update((current) => ({
-      ...current,
-      places: current.places.map((candidate) => {
-        if (candidate.id !== placeId) return candidate;
-        const voted = candidate.voters.includes(current.myId);
-        return {
-          ...candidate,
-          voters: voted
-            ? candidate.voters.filter((id) => id !== current.myId)
-            : [...candidate.voters, current.myId],
-        };
-      }),
-    }));
+  /* ── 장소 (서버 저장) ── */
+  const onVotePlace = (placeId: string) => save(() => votePlace(room, placeId));
+  const onDeletePlace = (placeId: string) => save(() => deletePlace(room, placeId));
+  /** 저장되면 시트를 닫고, 실패하면 열어 둔 채 알려 준다 (이미 후보인 가게 등) */
+  const onAddPlace = async (place: Place) => {
+    if (await save(() => addPlace(room, place))) setSheet(null);
   };
-  const addPlace = (place: Place) => {
-    update((current) => ({
-      ...current,
-      places: [...current.places, newPlaceCandidate(current, place)],
-    }));
-    setSheet(null);
-  };
-  const deletePlace = (placeId: string) =>
-    update((current) => ({
-      ...current,
-      places: current.places.filter((candidate) => candidate.id !== placeId),
-    }));
 
   /* ── 하단 버튼 (탭·역할마다 다름) ── */
   let cta: ReactNode = null;
@@ -206,7 +178,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
         이 결과로 확정하러 가기
       </CtaButton>
     );
-  } else if (tab === "place" && canAddCandidate(room)) {
+  } else if (tab === "place" && room.placeRules.canAdd) {
     cta = <CtaButton onClick={() => setSheet("place")}>장소 후보 추가하기</CtaButton>;
   } else if (tab === "confirm" && host) {
     cta = room.confirmed ? (
@@ -297,8 +269,8 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
         <PlacesTab
           room={room}
           myName={myName}
-          onVote={votePlace}
-          onDelete={deletePlace}
+          onVote={onVotePlace}
+          onDelete={onDeletePlace}
           onShowArea={showArea}
         />
       )}
@@ -341,7 +313,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
           officeAddressKey={room.office.addressKey}
           added={room.places.map((candidate) => candidate.place)}
           onClose={closeSheet}
-          onAdd={addPlace}
+          onAdd={onAddPlace}
         />
       )}
       {sheet === "confirm" && (

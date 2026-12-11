@@ -8,16 +8,8 @@ import pinIcon from "@/assets/images/icons/pin.png";
 import thumbIcon from "@/assets/images/icons/thumb.png";
 import Tag from "@/components/common/Tag";
 
-import {
-  addedByLabel,
-  canAddCandidate,
-  canDeleteCandidate,
-  formatWon,
-  memberName,
-  sortPlaces,
-  type PlaceSort,
-} from "../roomLogic";
-import type { PlaceCandidate, Room } from "../types";
+import { formatWon, sortPlaces, type PlaceSort } from "../roomLogic";
+import type { PlaceCandidate, Room, Voter } from "../types";
 
 /** 추천 동네는 최대 5곳까지 옆으로 밀어서 본다 */
 const MAX_AREAS = 5;
@@ -29,9 +21,11 @@ const sortOptions: { value: PlaceSort; label: string }[] = [
 
 /**
  * 장소 탭 (Figma 06-05, 07-03, 06B-03, 07-06, 07N-02·04).
- * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 추정치 안내
- * - 공식: 방장만 후보 추가, 참석자에게 "장소 후보는 방장이 올려요" 안내
- * - 번개: 누구나 추가, "○○님이 추가" 표시
+ * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 추정치 안내.
+ * 후보·투표는 GET /api/rooms/{roomId}/venue-candidates, 시간·택시비는 .../travel-times 값으로 그린다
+ * - 추가: 공식 = 방장만 (참석자에게 "장소 후보는 방장이 올려요" 안내), 번개 = 누구나 ("○○님이 추가" 표시)
+ * - 삭제: 방장은 전부, 번개는 내가 올린 것만 (서버가 canDelete로 알려 준다)
+ * - 불참이거나 확정된 회식이면 투표할 수 없다
  */
 export default function PlacesTab({
   room,
@@ -49,7 +43,7 @@ export default function PlacesTab({
 }) {
   const [sort, setSort] = useState<PlaceSort>("votes");
   const places = sortPlaces(room.places, sort);
-  const topVotes = Math.max(0, ...room.places.map((place) => place.voters.length));
+  const topVotes = Math.max(0, ...room.places.map((place) => place.voteCount));
 
   return (
     <div className="pt-[25px]">
@@ -82,8 +76,8 @@ export default function PlacesTab({
 
       <div className="mt-6 h-3 bg-gray-100" />
 
-      {/* 공식 회식 참석자: 후보는 방장만 올린다 (Figma 07N-04) */}
-      {!canAddCandidate(room) && (
+      {/* 공식 회식 참석자: 후보는 방장만 올린다 (Figma 07N-04). 확정된 회식이면 아무도 못 바꾼다 */}
+      {!room.placeRules.canAdd && (
         <p className="mx-6 mt-4 flex gap-1.5 rounded-[12px] bg-gray-50 px-4 py-3 text-caption text-gray-600">
           <Image
             src={pinIcon}
@@ -92,7 +86,9 @@ export default function PlacesTab({
             draggable={false}
             className="mt-0.5 size-4 shrink-0"
           />
-          장소 후보는 방장이 올려요. 마음에 드는 곳에 투표해 주세요
+          {room.confirmed
+            ? "확정된 회식이라 장소 후보를 바꿀 수 없어요"
+            : "장소 후보는 방장이 올려요. 마음에 드는 곳에 투표해 주세요"}
         </p>
       )}
 
@@ -134,13 +130,9 @@ export default function PlacesTab({
                 room={room}
                 candidate={candidate}
                 myName={myName}
-                isFirst={topVotes > 0 && candidate.voters.length === topVotes}
+                isFirst={topVotes > 0 && candidate.voteCount === topVotes}
                 onVote={() => onVote(candidate.id)}
-                onDelete={
-                  canDeleteCandidate(room, candidate.addedBy)
-                    ? () => onDelete(candidate.id)
-                    : undefined
-                }
+                onDelete={candidate.canDelete ? () => onDelete(candidate.id) : undefined}
               />
             ))}
           </ul>
@@ -169,7 +161,9 @@ function PlaceCard({
   onDelete?: () => void;
 }) {
   const { place } = candidate;
-  const voted = candidate.voters.includes(room.myId);
+  const voted = candidate.votedByMe;
+  const { canVote } = room.placeRules;
+  const nameOf = (voter: Voter) => (voter.me ? myName : voter.name);
   const meta = [
     place.category,
     place.station,
@@ -177,7 +171,6 @@ function PlaceCard({
   ]
     .filter(Boolean)
     .join(" · ");
-  const voters = room.members.filter((member) => candidate.voters.includes(member.id));
   const stats = [
     { label: "회사에서", value: candidate.fromOffice },
     { label: "내 귀가", value: candidate.myHome, highlight: true },
@@ -198,15 +191,19 @@ function PlaceCard({
           <p className="truncate text-subtitle font-bold text-gray-900">{place.name}</p>
           <p className="truncate text-caption text-gray-500">{meta}</p>
           {room.type === "flash" && (
-            <p className="text-caption text-gray-500">{addedByLabel(room, candidate.addedBy)}</p>
+            <p className="text-caption text-gray-500">
+              {candidate.addedBy.me ? "내가 추가" : `${candidate.addedBy.name}님이 추가`}
+            </p>
           )}
         </div>
         <button
           type="button"
           aria-pressed={voted}
-          aria-label={`${place.name} 투표 ${candidate.voters.length}표`}
+          aria-label={`${place.name} 투표 ${candidate.voteCount}표`}
+          // 불참이거나 확정된 회식이면 투표할 수 없다. 이미 투표했으면 누르면 취소
+          disabled={!canVote}
           onClick={onVote}
-          className={`ml-3 flex h-10 w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-md text-sub font-bold transition-colors ${
+          className={`ml-3 flex h-10 w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-md text-sub font-bold transition-colors disabled:opacity-50 ${
             voted ? "bg-primary text-white" : "bg-gray-100 text-gray-700"
           }`}
         >
@@ -215,7 +212,7 @@ function PlaceCard({
           ) : (
             <Image src={thumbIcon} alt="" sizes="18px" draggable={false} className="size-[18px]" />
           )}
-          {candidate.voters.length}
+          {candidate.voteCount}
         </button>
       </div>
 
@@ -223,28 +220,31 @@ function PlaceCard({
         {stats.map((stat) => (
           <div key={stat.label}>
             <dt className="text-tiny text-gray-500">{stat.label}</dt>
+            {/* 계산할 수 없으면(집·역 정보 없음) "-" */}
             <dd
               className={`text-heading font-bold ${stat.highlight ? "text-primary" : "text-gray-900"}`}
             >
-              {stat.value}분
+              {stat.value === null ? "-" : `${stat.value}분`}
             </dd>
           </div>
         ))}
       </dl>
 
-      <p className="mt-2 px-0.5 text-caption text-gray-500">
-        끝나고 택시 타면 약 <b className="font-bold text-gray-800">{formatWon(candidate.taxi)}</b>
-      </p>
+      {candidate.taxi !== null && (
+        <p className="mt-2 px-0.5 text-caption text-gray-500">
+          끝나고 택시 타면 약 <b className="font-bold text-gray-800">{formatWon(candidate.taxi)}</b>
+        </p>
+      )}
 
-      {(voters.length > 0 || onDelete) && (
+      {(candidate.voters.length > 0 || onDelete) && (
         <div className="mt-2.5 flex items-start">
           <div className="flex flex-1 flex-wrap gap-1.5">
-            {voters.map((member) => (
+            {candidate.voters.map((voter) => (
               <span
-                key={member.id}
+                key={voter.id}
                 className="inline-flex h-6 items-center rounded-xs bg-surface-tag px-2 text-caption text-tag-weak"
               >
-                {memberName(room, member, myName)}
+                {nameOf(voter)}
               </span>
             ))}
           </div>

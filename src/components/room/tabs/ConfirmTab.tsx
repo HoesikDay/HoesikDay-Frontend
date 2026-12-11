@@ -64,7 +64,7 @@ export default function ConfirmTab({
           <LeaderRow
             icon={pinIcon}
             title={place ? place.place.name : "아직 정해진 장소가 없어요"}
-            sub={place ? `${place.voters.length}표` : "장소 투표를 기다리고 있어요"}
+            sub={place ? `${place.voteCount}표` : "장소 투표를 기다리고 있어요"}
           />
         </ul>
       </div>
@@ -79,14 +79,15 @@ export default function ConfirmTab({
   const homeSub = !home
     ? "집 주소를 알려주시면 막차를 알려드려요"
     : lastTrain.kind === "missed"
-      ? `막차 끊김 · 택시 약 ${formatWon(confirmedPlace.taxi)}`
+      ? `막차 끊김 · ${confirmedPlace.taxi ? `택시 약 ${formatWon(confirmedPlace.taxi)}` : "택시를 타야 해요"}`
       : `막차 ${room.lastTrain} · 여유 ${formatSpan(lastTrain.spare)}`;
   // 막차가 끊기면 택시 시간 (지하철보다 조금 빠르게 잡은 추정치)
-  const homeMinutes = !home
-    ? null
-    : lastTrain.kind === "missed"
-      ? Math.round(confirmedPlace.myHome * 0.9)
-      : confirmedPlace.myHome;
+  const homeMinutes =
+    !home || confirmedPlace.myHome === null
+      ? null
+      : lastTrain.kind === "missed"
+        ? Math.round(confirmedPlace.myHome * 0.9)
+        : confirmedPlace.myHome;
 
   return (
     <div className="px-6 pt-5">

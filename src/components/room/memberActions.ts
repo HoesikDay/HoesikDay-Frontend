@@ -10,6 +10,7 @@ import {
 import { updateMyInfo } from "@/lib/userApi";
 import type { Profile } from "@/types/profile";
 
+import { refreshPlaces, refreshTravelTimes } from "./placeActions";
 import { applyDetail, withDateOptions } from "./roomMapper";
 import { currentRoom, saveRoom } from "./roomStore";
 import type { Room } from "./types";
@@ -35,8 +36,13 @@ export async function updateMyRoomInfo(room: Room, body: UpdateMyRoomMemberReque
   const roomId = Number(room.id);
   const detail = await updateMyRoomMember(roomId, body);
   saveRoom(applyDetail(room, detail));
-  // 참석을 바꾸면 투표 인원·내가 투표할 수 있는지가 바뀐다
-  if (body.attending !== undefined) await refreshDates(roomId);
+  // 참석을 바꾸면 투표 인원·내가 투표할 수 있는지·표 수·귀가 평균이 바뀐다
+  if (body.attending !== undefined) {
+    await Promise.all([refreshDates(roomId), refreshPlaces(room.id)]);
+  } else if (body.officeAddressKey !== undefined) {
+    // 회사를 바꾸면 "회사에서" 시간이 바뀐다
+    await refreshTravelTimes(room.id);
+  }
 }
 
 /**
@@ -80,4 +86,6 @@ export async function updateMyHomeOrDiet(
     // 저장은 됐으니 다시 받기에 실패해도 내 정보만 바꿔 둔다 (멤버 목록은 다음에 들어올 때 맞춰진다)
     saveRoom(withSaved(room));
   }
+  // 집을 바꾸면 내 귀가·막차·택시비·귀가 평균이 바뀐다
+  if (patch.home !== undefined) await refreshTravelTimes(room.id);
 }
