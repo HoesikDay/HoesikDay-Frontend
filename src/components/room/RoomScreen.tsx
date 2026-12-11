@@ -28,6 +28,7 @@ import {
   roomTabs,
   tabsOf,
 } from "./roomLogic";
+import { addDate, deleteDate, voteDate } from "./dateActions";
 import { toggleRequired, updateMyHomeOrDiet, updateMyRoomInfo } from "./memberActions";
 import { RoomGate } from "./RoomStatus";
 import { forgetRoom, saveRoom } from "./roomStore";
@@ -154,27 +155,13 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
     );
   };
 
-  /* ── 날짜 ── */
-  const voteDate = (dateId: string, vote: Vote) => {
-    update((current) => ({
-      ...current,
-      dates: current.dates.map((date) =>
-        date.id === dateId ? { ...date, votes: { ...date.votes, [current.myId]: vote } } : date,
-      ),
-    }));
+  /* ── 날짜 (서버 저장) ── */
+  const onVoteDate = (dateId: string, vote: Vote) => save(() => voteDate(room, dateId, vote));
+  const onDeleteDate = (dateId: string) => save(() => deleteDate(room, dateId));
+  /** 저장되면 시트를 닫고, 실패하면 열어 둔 채 알려 준다 */
+  const onAddDate = async (date: string) => {
+    if (await save(() => addDate(room, date))) setSheet(null);
   };
-  const addDate = (date: string) => {
-    update((current) => ({
-      ...current,
-      dates: [...current.dates, { id: `d-${Date.now()}`, date, votes: {}, addedBy: current.myId }],
-    }));
-    setSheet(null);
-  };
-  const deleteDate = (dateId: string) =>
-    update((current) => ({
-      ...current,
-      dates: current.dates.filter((date) => date.id !== dateId),
-    }));
 
   /* ── 장소 ── */
   const votePlace = (placeId: string) => {
@@ -302,8 +289,8 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
           room={room}
           myName={myName}
           onOpenAdd={() => setSheet("date")}
-          onVote={voteDate}
-          onDelete={deleteDate}
+          onVote={onVoteDate}
+          onDelete={onDeleteDate}
         />
       )}
       {tab === "place" && (
@@ -346,7 +333,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
         <DateWheelSheet
           existing={room.dates.map((date) => date.date)}
           onClose={closeSheet}
-          onAdd={addDate}
+          onAdd={onAddDate}
         />
       )}
       {sheet === "place" && (

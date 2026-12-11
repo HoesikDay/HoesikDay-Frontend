@@ -79,35 +79,20 @@ export const roomTabs: RoomTab[] = ["member", "date", "place", "confirm"];
 
 /* ── 날짜 투표 ─────────────────────────── */
 
-/** 날짜 후보 하나의 투표 결과 (멤버 순서대로) */
-export function tallyDate(date: DateCandidate, members: RoomMember[]) {
-  const byVote = (vote: string) => members.filter((member) => date.votes[member.id] === vote);
-  const no = byVote("no");
-  return {
-    yes: byVote("yes"),
-    maybe: byVote("maybe"),
-    no,
-    /** 필수 멤버 중 "안 돼요"를 누른 사람 수 */
-    requiredNo: no.filter((member) => member.required).length,
-  };
-}
-
-/** 날짜순 정렬 */
-export const sortedDates = (room: Room) =>
-  [...room.dates].sort((a, b) => a.date.localeCompare(b.date));
+/** 날짜 후보 (서버에서 받을 때 날짜 빠른 순으로 맞춰 둔다) */
+export const sortedDates = (room: Room) => room.dates;
 
 /**
  * "가장 많이 돼요" 날짜: 필수 멤버가 모두 되는 날 중 "돼요"가 가장 많은 날 (같으면 빠른 날).
  * 아무도 "돼요"를 안 눌렀으면 없음
  */
 export function bestDate(room: Room) {
-  let best: { date: DateCandidate; yes: number } | null = null;
-  for (const date of sortedDates(room)) {
-    const tally = tallyDate(date, room.members);
-    if (tally.requiredNo > 0 || tally.yes.length === 0) continue;
-    if (!best || tally.yes.length > best.yes) best = { date, yes: tally.yes.length };
+  let best: DateCandidate | null = null;
+  for (const date of room.dates) {
+    if (date.requiredUnavailable || date.yesCount === 0) continue;
+    if (!best || date.yesCount > best.yesCount) best = date;
   }
-  return best?.date ?? null;
+  return best;
 }
 
 /* ── 장소 투표 ─────────────────────────── */

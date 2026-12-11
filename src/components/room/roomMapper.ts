@@ -1,10 +1,18 @@
 import { formatDislikes } from "@/components/profile/format";
 import type { Duration } from "@/components/create-meeting/types";
 import { toDiet } from "@/lib/profileMapper";
-import type { InvitePreview, RoomDetail, RoomMemberResponse } from "@/lib/roomApi";
+import type {
+  DateAnswer,
+  DateOptionResponse,
+  DateOptionsResponse,
+  InvitePreview,
+  RoomDetail,
+  RoomMemberResponse,
+  VoterResponse,
+} from "@/lib/roomApi";
 import type { HomeLocation, Profile } from "@/types/profile";
 
-import type { AvatarColor, Room, RoomMember } from "./types";
+import type { AvatarColor, DateCandidate, Room, RoomMember, Vote, Voter } from "./types";
 
 /** 회식 상세 응답(서버)을 회식방 화면이 쓰는 모양(Room)으로 바꾼다 */
 
@@ -93,8 +101,9 @@ export function toRoom(detail: RoomDetail): Room {
     // TODO: 가는 길·막차는 카카오맵 연동 뒤에 (지금은 임시 값)
     lastTrain: "00:10",
     members: detail.members.map(toMember),
-    // 날짜·장소 후보와 추천 동네는 각 탭 연동 이슈에서 채운다
+    // 날짜 후보는 withDateOptions로 따로 채운다. 장소 후보와 추천 동네는 각 탭 연동 이슈에서
     dates: [],
+    dateRules: { canManage: false, canVote: false, voterCount: 0 },
     places: [],
     areas: [],
     confirmed,
@@ -102,5 +111,59 @@ export function toRoom(detail: RoomDetail): Room {
       detail.confirmedDate && detail.confirmedPlaceName
         ? { date: detail.confirmedDate, placeName: detail.confirmedPlaceName }
         : null,
+  };
+}
+
+/**
+ * 회식 상세를 다시 받았을 때: 회식 정보·멤버만 바꾸고, 따로 받는 목록(날짜·장소 후보, 추천 동네)은 그대로 둔다
+ */
+export function applyDetail(room: Room, detail: RoomDetail): Room {
+  const next = toRoom(detail);
+  return {
+    ...next,
+    dates: room.dates,
+    dateRules: room.dateRules,
+    places: room.places,
+    areas: room.areas,
+  };
+}
+
+/* ── 날짜 후보 ── */
+
+const votes: Record<DateAnswer, Vote> = { YES: "yes", MAYBE: "maybe", NO: "no" };
+export const dateAnswers: Record<Vote, DateAnswer> = { yes: "YES", maybe: "MAYBE", no: "NO" };
+
+export function toVoter(voter: VoterResponse): Voter {
+  return { id: String(voter.memberId), name: voter.name, required: voter.required, me: voter.me };
+}
+
+function toDateCandidate(option: DateOptionResponse): DateCandidate {
+  return {
+    id: String(option.dateOptionId),
+    date: option.date,
+    confirmed: option.confirmed,
+    yesCount: option.yesCount,
+    maybeCount: option.maybeCount,
+    noCount: option.noCount,
+    noResponseCount: option.noResponseCount,
+    yes: option.yesMembers.map(toVoter),
+    maybe: option.maybeMembers.map(toVoter),
+    no: option.noMembers.map(toVoter),
+    requiredUnavailable: option.requiredMemberUnavailable,
+    myVote: option.myAnswer ? votes[option.myAnswer] : null,
+  };
+}
+
+/** 날짜 후보 목록(조회·추가·삭제·투표 응답)을 방에 넣는다. 화면에는 날짜 빠른 순으로 보여 준다 */
+export function withDateOptions(room: Room, response: DateOptionsResponse): Room {
+  return {
+    ...room,
+    anonymous: response.anonymous,
+    dates: response.options.map(toDateCandidate).sort((a, b) => a.date.localeCompare(b.date)),
+    dateRules: {
+      canManage: response.canManageOptions,
+      canVote: response.canVote,
+      voterCount: response.voterCount,
+    },
   };
 }

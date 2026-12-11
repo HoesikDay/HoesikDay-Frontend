@@ -18,7 +18,6 @@ import {
   isHost,
   lastTrainStatus,
   leadingPlace,
-  tallyDate,
 } from "../roomLogic";
 import type { Room } from "../types";
 
@@ -60,11 +59,7 @@ export default function ConfirmTab({
           <LeaderRow
             icon={calendarIcon}
             title={date ? formatDateShort(date.date) : "아직 정해진 날짜가 없어요"}
-            sub={
-              date
-                ? `${tallyDate(date, room.members).yes.length}명 가능`
-                : "날짜 투표를 기다리고 있어요"
-            }
+            sub={date ? `${date.yesCount}명 가능` : "날짜 투표를 기다리고 있어요"}
           />
           <LeaderRow
             icon={pinIcon}

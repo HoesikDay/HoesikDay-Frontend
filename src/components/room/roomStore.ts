@@ -3,9 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { errorMessage, isRoomNotFound } from "@/lib/api";
-import { getRoomDetail } from "@/lib/roomApi";
+import { getDateOptions, getRoomDetail } from "@/lib/roomApi";
 
-import { toRoom } from "./roomMapper";
+import { toRoom, withDateOptions } from "./roomMapper";
 import type { Room } from "./types";
 
 /**
@@ -30,6 +30,9 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
+
+/** 지금 보관 중인 방 (없거나 아직 안 불러왔으면 null) */
+export const currentRoom = (id: string) => cache.get(id) ?? null;
 
 /** 방에서 바꾼 내용 반영 (구독 중인 화면이 다시 그려진다) */
 export function saveRoom(room: Room) {
@@ -68,8 +71,11 @@ export function useRoom(id: string) {
   useEffect(() => {
     let ignore = false;
     const roomId = Number(id);
+    // 회식 정보와 날짜 후보를 같이 받는다
     const load = Number.isInteger(roomId)
-      ? getRoomDetail(roomId).then(toRoom)
+      ? Promise.all([getRoomDetail(roomId), getDateOptions(roomId)]).then(([detail, dates]) =>
+          withDateOptions(toRoom(detail), dates),
+        )
       : Promise.resolve(null);
 
     load.then(

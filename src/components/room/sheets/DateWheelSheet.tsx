@@ -6,6 +6,7 @@ import BottomSheet from "@/components/common/BottomSheet";
 import DialogButtons from "@/components/common/DialogButtons";
 import WheelColumn, { WHEEL_ITEM_HEIGHT } from "@/components/common/WheelColumn";
 import { toDateKey } from "@/components/create-meeting/format";
+import { useHolidays } from "@/hooks/useHolidays";
 
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -50,6 +51,12 @@ export default function DateWheelSheet({
 
   const dateKey = toDateKey(new Date(year, month - 1, day));
   const alreadyAdded = existing.includes(dateKey);
+  // 고른 날이 공휴일이면 이름을 알려 준다 (공휴일 API는 한 번에 366일까지라 오늘부터 1년)
+  const [holidayRange] = useState(() => ({
+    from: toDateKey(today),
+    to: toDateKey(new Date(thisYear + 1, today.getMonth(), today.getDate() - 1)),
+  }));
+  const holiday = useHolidays(holidayRange.from, holidayRange.to).get(dateKey);
   const dayLabel = (value: number) =>
     `${value}일 (${weekdays[new Date(year, month - 1, value).getDay()]})`;
 
@@ -57,7 +64,11 @@ export default function DateWheelSheet({
     <BottomSheet onClose={onClose} label="날짜 후보 추가">
       <h2 className="text-title3 text-gray-900">언제가 좋을까요?</h2>
       <p className="mt-1.5 text-sub text-gray-600">
-        {alreadyAdded ? "이미 후보에 있는 날짜예요" : "후보에 올리면 멤버들이 투표할 수 있어요"}
+        {alreadyAdded
+          ? "이미 후보에 있는 날짜예요"
+          : holiday
+            ? `${holiday} · 공휴일이에요`
+            : "후보에 올리면 멤버들이 투표할 수 있어요"}
       </p>
 
       <div className="relative mt-4 flex justify-center">

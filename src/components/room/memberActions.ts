@@ -1,6 +1,7 @@
 import { saveProfile } from "@/components/profile/profileStorage";
 import { toMyInfoChanges, toProfile } from "@/lib/profileMapper";
 import {
+  getDateOptions,
   getRoomDetail,
   setMemberRequired,
   updateMyRoomMember,
@@ -9,8 +10,8 @@ import {
 import { updateMyInfo } from "@/lib/userApi";
 import type { Profile } from "@/types/profile";
 
-import { toRoom } from "./roomMapper";
-import { saveRoom } from "./roomStore";
+import { applyDetail, withDateOptions } from "./roomMapper";
+import { currentRoom, saveRoom } from "./roomStore";
 import type { Room } from "./types";
 
 /**
@@ -22,14 +23,34 @@ import type { Room } from "./types";
 export async function toggleRequired(room: Room, memberId: string) {
   const member = room.members.find((item) => item.id === memberId);
   if (!member) return;
-  const detail = await setMemberRequired(Number(room.id), Number(memberId), !member.required);
-  saveRoom(toRoom(detail));
+  const roomId = Number(room.id);
+  const detail = await setMemberRequired(roomId, Number(memberId), !member.required);
+  saveRoom(applyDetail(room, detail));
+  // 필수 멤버가 바뀌면 날짜 후보의 "필수 멤버가 안 돼요" 표시도 바뀐다
+  await refreshDates(roomId);
 }
 
 /** 이 회식의 참석·술 여부 (이 회식에만 저장) */
 export async function updateMyRoomInfo(room: Room, body: UpdateMyRoomMemberRequest) {
-  const detail = await updateMyRoomMember(Number(room.id), body);
-  saveRoom(toRoom(detail));
+  const roomId = Number(room.id);
+  const detail = await updateMyRoomMember(roomId, body);
+  saveRoom(applyDetail(room, detail));
+  // 참석을 바꾸면 투표 인원·내가 투표할 수 있는지가 바뀐다
+  if (body.attending !== undefined) await refreshDates(roomId);
+}
+
+/**
+ * 날짜 후보를 다시 받아 방에 넣는다. 방금 저장한 값은 이미 반영돼 있으니,
+ * 여기서 실패해도 에러를 던지지 않는다 (다음에 들어올 때 맞춰진다)
+ */
+async function refreshDates(roomId: number) {
+  try {
+    const dates = await getDateOptions(roomId);
+    const current = currentRoom(String(roomId));
+    if (current) saveRoom(withDateOptions(current, dates));
+  } catch {
+    // 무시
+  }
 }
 
 /**
@@ -54,7 +75,7 @@ export async function updateMyHomeOrDiet(
     myProfile: { ...saved, drinks: next.myProfile.drinks },
   });
   try {
-    saveRoom(withSaved(toRoom(await getRoomDetail(Number(room.id)))));
+    saveRoom(withSaved(applyDetail(room, await getRoomDetail(Number(room.id)))));
   } catch {
     // 저장은 됐으니 다시 받기에 실패해도 내 정보만 바꿔 둔다 (멤버 목록은 다음에 들어올 때 맞춰진다)
     saveRoom(withSaved(room));
