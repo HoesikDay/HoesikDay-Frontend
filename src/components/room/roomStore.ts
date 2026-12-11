@@ -54,7 +54,7 @@ export function saveRoom(room: Room) {
   notify();
 }
 
-/** 회식 삭제 (방장). 이후 이 방은 "없는 회식"으로 보인다 (TODO: DELETE /api/rooms/{id}) */
+/** 이 탭에 저장한 회식을 지운다 (방장 삭제). 이후 이 방은 "없는 회식"으로 보인다. 서버 삭제는 requestDeleteRoom */
 export function deleteRoom(id: string) {
   saveSession(DELETED_KEY, [...loadDeletedIds(), id]);
   cache.set(id, null);
@@ -63,7 +63,6 @@ export function deleteRoom(id: string) {
 
 /**
  * 회식방 나가기 (참석자). 이후 이 방은 "없는 회식"으로 보이고, 초대 링크로 다시 참여할 수 있다
- * (TODO: DELETE /api/rooms/{id}/members/me)
  */
 export function leaveRoom(id: string) {
   const room = findRoom(id);
@@ -141,3 +140,10 @@ export function saveCreatedRoom(id: string, code: string, draft: ReadyDraft) {
   );
   saveRoom(room);
 }
+
+/**
+ * 서버에도 있는 회식인지. 회식방은 아직 임시 데이터(mockRooms)를 섞어 쓰는데,
+ * 임시 회식의 번호가 서버의 다른 회식 번호와 겹칠 수 있어서 초대 코드가 있는 회식만 서버를 부른다.
+ * TODO: 회식 상세 API를 연동하면 지운다
+ */
+export const isServerRoom = (room: { code?: string }) => Boolean(room.code);

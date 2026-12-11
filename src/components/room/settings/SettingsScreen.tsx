@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { DeleteMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Switch from "@/components/common/Switch";
+import Toast, { useToast } from "@/components/common/Toast";
 import TimeWheelSheet from "@/components/create-meeting/sheets/TimeWheelSheet";
 import {
   durationOptions,
@@ -13,11 +14,13 @@ import {
   formatKoreanTime,
 } from "@/components/create-meeting/format";
 import { useIsClient } from "@/hooks/useIsClient";
+import { errorMessage, isRoomNotFound } from "@/lib/api";
+import { requestDeleteRoom } from "@/lib/roomApi";
 import { addressDetail } from "@/types/location";
 
 import { formatWon, isHost } from "../roomLogic";
 import { RoomLoading, RoomNotFound } from "../RoomStatus";
-import { deleteRoom, findRoom, saveRoom } from "../roomStore";
+import { deleteRoom, findRoom, isServerRoom, saveRoom } from "../roomStore";
 import type { Room } from "../types";
 import BudgetSheet from "./sheets/BudgetSheet";
 import DurationSheet from "./sheets/DurationSheet";
@@ -58,6 +61,7 @@ function SettingsView({ initial }: { initial: Room }) {
   const [room, setRoom] = useState(initial);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [toast, showToast] = useToast();
 
   const isOfficial = room.type === "official";
   const roomHref = `/meetings/${room.id}`;
@@ -78,7 +82,19 @@ function SettingsView({ initial }: { initial: Room }) {
     else router.replace(roomHref);
   };
 
-  const remove = () => {
+  // 서버에서 삭제한 뒤 이 탭에 저장한 방도 지운다. 이미 없는 회식(ROOM_404)이면 삭제된 것으로 본다
+  const remove = async () => {
+    setConfirmingDelete(false);
+    if (isServerRoom(room)) {
+      try {
+        await requestDeleteRoom(Number(room.id));
+      } catch (error) {
+        if (!isRoomNotFound(error)) {
+          showToast(errorMessage(error));
+          return;
+        }
+      }
+    }
     deleteRoom(room.id);
     router.replace("/");
   };
@@ -198,6 +214,7 @@ function SettingsView({ initial }: { initial: Room }) {
         />
       )}
       {confirmingDelete && <DeleteMeetingDialog onCancel={cancelDelete} onConfirm={remove} />}
+      <Toast message={toast} />
     </main>
   );
 }
