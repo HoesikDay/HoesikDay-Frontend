@@ -3,68 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import character2 from "@/assets/images/loading/character-2.svg";
-import character3 from "@/assets/images/loading/character-3.svg";
-import character6 from "@/assets/images/loading/character-6.svg";
-import shadowImage from "@/assets/images/loading/shadow.svg";
 import trashIcon from "@/assets/images/icons/trash.png";
+import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
-import { useIsClient } from "@/hooks/useIsClient";
 
 import { useRoom } from "./roomStore";
 import type { Room } from "./types";
 
-/** 로딩 화면 캐릭터 (Figma 12-02B·C·D). 들어올 때마다 하나를 고른다 */
-const characters = [character2, character3, character6];
-
-/**
- * 회식방 여는 중 (Figma 12-02B·C·D).
- * 캐릭터가 둥실둥실 떠다니고, "여는 중" 뒤의 점 세 개가 물결처럼 차례로 튄다.
- * 움직임 줄이기를 켠 기기에서는 멈춰 있다 (motion-safe)
- */
+/** 회식방 여는 중 (Figma 12-02B·C·D) */
 export function RoomLoading() {
-  // 서버 화면과 어긋나지 않게 첫 화면은 첫 번째 캐릭터, 그 뒤로 고른 캐릭터
-  const isClient = useIsClient();
-  const [pick] = useState(() => Math.floor(Math.random() * characters.length));
-  const character = characters[isClient ? pick : 0];
-
-  return (
-    <main
-      className="flex min-h-dvh flex-col items-center justify-center gap-7 bg-[#f4f1ff]"
-      role="status"
-    >
-      <div className="flex flex-col items-center gap-2">
-        <div className="flex h-[158px] w-[150px] justify-center motion-safe:animate-float">
-          <Image src={character} alt="" priority draggable={false} className="h-[158px] w-auto" />
-        </div>
-        <Image
-          src={shadowImage}
-          alt=""
-          draggable={false}
-          className="h-2.5 w-[88px] motion-safe:animate-float-shadow"
-        />
-      </div>
-      <div className="flex flex-col items-center gap-2">
-        <p className="text-lead font-bold tracking-[-0.4px] text-gray-900">
-          회식방 여는 중
-          <span aria-hidden>
-            {[0, 1, 2].map((index) => (
-              <span
-                key={index}
-                className="inline-block motion-safe:animate-wave-dot"
-                style={{ animationDelay: `${index * 0.15}s` }}
-              >
-                .
-              </span>
-            ))}
-          </span>
-        </p>
-        <p className="text-label text-gray-600">친구들이 먼저 자리 잡고 있어요</p>
-      </div>
-    </main>
-  );
+  return <LoadingScreen title="회식방 여는 중" description="친구들이 먼저 자리 잡고 있어요" />;
 }
 
 /** 회식을 못 불러옴 (서버에 닿지 못함 등): 서버가 준 문구 + 다시 시도 */

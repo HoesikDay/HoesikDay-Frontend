@@ -1,18 +1,13 @@
-import Image from "next/image";
-
-import hourglassIcon from "@/assets/images/icons/hourglass.png";
+import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 
-/** 내 정보 불러오는 중 (회식방 불러오는 중과 같은 모양) */
-export function ProfileLoading({ title, onBack }: { title: string; onBack: () => void }) {
+/** 내 정보 불러오는 중 (회식방 여는 중과 같은 화면, Figma 12-02B·C·D) */
+export function ProfileLoading() {
   return (
-    <main className="min-h-dvh bg-white">
-      <PageHeader onBack={onBack} title={title} />
-      <div className="flex flex-col items-center pt-[42px]" role="status">
-        <Image src={hourglassIcon} alt="" sizes="56px" draggable={false} className="size-14" />
-        <p className="mt-3 text-sub text-gray-500">내 정보를 불러오는 중</p>
-      </div>
-    </main>
+    <LoadingScreen
+      title="내 정보 불러오는 중"
+      description="집 주소와 못 먹는 음식을 챙기고 있어요"
+    />
   );
 }
 

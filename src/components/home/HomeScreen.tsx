@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
-import hourglassIcon from "@/assets/images/icons/hourglass.png";
+import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import { DeleteMeetingDialog, LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
 import Toast, { useToast } from "@/components/common/Toast";
@@ -80,6 +79,11 @@ export default function HomeScreen() {
     }, REMOVE_ANIMATION_MS);
   };
 
+  // 처음 들어올 때(또는 실패 뒤 다시 시도) 화면 전체 로딩. 당겨서 새로고침할 때는 목록을 그대로 둔다
+  if (state.status === "loading") {
+    return <LoadingScreen title="회식 불러오는 중" description="참여 중인 회식을 모으고 있어요" />;
+  }
+
   return (
     <main className={`relative min-h-dvh overflow-clip ${isDragging ? "select-none" : ""}`}>
       <CheersPanel cheer={cheer} visible={distance > 0} />
@@ -124,18 +128,6 @@ export default function HomeScreen() {
             })}
           </div>
 
-          {state.status === "loading" && (
-            <div className="mt-[54px] flex flex-col items-center" role="status">
-              <Image
-                src={hourglassIcon}
-                alt=""
-                sizes="56px"
-                draggable={false}
-                className="size-14"
-              />
-              <p className="mt-3 text-sub text-gray-500">회식을 불러오는 중</p>
-            </div>
-          )}
           {state.status === "error" && (
             <div className="mt-[54px] flex flex-col items-center px-6 text-center" role="alert">
               <p className="text-heading font-bold text-gray-800">회식을 불러오지 못했어요</p>
