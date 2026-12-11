@@ -209,3 +209,28 @@ export interface RoomDetail {
 export function getRoomDetail(roomId: number) {
   return api<RoomDetail>(`/api/rooms/${roomId}`);
 }
+
+/** 이 회식의 내 정보 중 바꿀 항목만 (이 회식에만 저장, 내 정보 /me는 그대로). 회사는 도로명·주소 키를 함께 보낸다 */
+export interface UpdateMyRoomMemberRequest {
+  officeRoadAddress?: string;
+  officeAddressKey?: string;
+  drinks?: boolean;
+  /** 갑자기 못 가면 false ("불참") */
+  attending?: boolean;
+}
+
+/** 이 회식의 내 정보 변경 (회사·술·참석). 바뀐 회식 상세를 돌려준다 */
+export function updateMyRoomMember(roomId: number, body: UpdateMyRoomMemberRequest) {
+  return api<RoomDetail>(`/api/rooms/${roomId}/members/me`, { method: "PATCH", body });
+}
+
+/**
+ * 필수 멤버 지정/해제 (방장, 공식 회식만). 바뀐 회식 상세를 돌려준다.
+ * 방장이 아니면 ROOM_403_2, 번개면 ROOM_400_1, 나간 멤버면 ROOM_404_1
+ */
+export function setMemberRequired(roomId: number, memberId: number, required: boolean) {
+  return api<RoomDetail>(`/api/rooms/${roomId}/members/${memberId}/required`, {
+    method: "PATCH",
+    body: { required },
+  });
+}
