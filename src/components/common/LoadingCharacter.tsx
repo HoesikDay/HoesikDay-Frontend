@@ -1,26 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useSyncExternalStore } from "react";
 
-import character2 from "@/assets/images/loading/character-2.svg";
-import character3 from "@/assets/images/loading/character-3.svg";
-import character6 from "@/assets/images/loading/character-6.svg";
+import characterImage from "@/assets/images/loading/character.svg";
 import shadowImage from "@/assets/images/loading/shadow.svg";
 
-/** 로딩 캐릭터 (Figma 12-02B·C·D) */
-const characters = [character2, character3, character6];
-
-/**
- * 브라우저에서 처음 쓸 때 캐릭터 하나를 무작위로 고르고, 새로고침 전까지 같은 캐릭터를 쓴다.
- * 서버에서는 무작위 값을 쓸 수 없어서(Next.js 미리 그리기) 항상 첫 번째 캐릭터
- */
-let picked: number | null = null;
-const pickOnClient = () => (picked ??= Math.floor(Math.random() * characters.length));
-const pickOnServer = () => 0;
-const subscribeNothing = () => () => {};
-
-/** 불러오는 중 화면 전체 (Figma 12-02B·C·D): 연보라 배경 가운데 둥실 캐릭터 */
+/** 불러오는 중 화면 전체 (Figma 12-02B): 연보라 배경 가운데 둥실 캐릭터 */
 export function LoadingScreen({ title, description }: { title: string; description?: string }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#f4f1ff]">
@@ -30,7 +15,7 @@ export function LoadingScreen({ title, description }: { title: string; descripti
 }
 
 /**
- * 불러오는 중 표시: 캐릭터 + 그림자 + "○○ 중..." + 설명 (Figma 12-02B·C·D).
+ * 불러오는 중 표시: 캐릭터 + 그림자 + "○○ 중..." + 설명 (Figma 12-02B).
  * 캐릭터가 둥실둥실 떠다니고, 제목 뒤의 점 세 개가 물결처럼 차례로 튄다.
  * 움직임 줄이기를 켠 기기에서는 멈춰 있다 (motion-safe)
  */
@@ -44,14 +29,17 @@ export default function LoadingCharacter({
   description?: string;
   className?: string;
 }) {
-  // 서버 화면과 어긋나지 않게 첫 화면은 첫 번째 캐릭터, 그 뒤로 고른 캐릭터
-  const character = characters[useSyncExternalStore(subscribeNothing, pickOnClient, pickOnServer)];
-
   return (
     <div className={`flex flex-col items-center gap-7 ${className}`} role="status">
       <div className="flex flex-col items-center gap-2">
         <div className="flex h-[158px] w-[150px] justify-center motion-safe:animate-float">
-          <Image src={character} alt="" priority draggable={false} className="h-[158px] w-auto" />
+          <Image
+            src={characterImage}
+            alt=""
+            priority
+            draggable={false}
+            className="h-[158px] w-auto"
+          />
         </div>
         <Image
           src={shadowImage}
