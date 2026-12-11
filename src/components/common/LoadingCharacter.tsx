@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import character2 from "@/assets/images/loading/character-2.svg";
 import character3 from "@/assets/images/loading/character-3.svg";
@@ -12,12 +12,12 @@ import shadowImage from "@/assets/images/loading/shadow.svg";
 const characters = [character2, character3, character6];
 
 /**
- * 브라우저에서 처음 쓸 때 캐릭터 하나를 무작위로 고르고, 새로고침 전까지 같은 캐릭터를 쓴다.
- * 서버에서는 무작위 값을 쓸 수 없어서(Next.js 미리 그리기) 항상 첫 번째 캐릭터
+ * 로딩 화면이 뜰 때 캐릭터 하나를 무작위로 고르고, 그 로딩 화면이 끝날 때까지 같은 캐릭터를 쓴다.
+ * 서버에서는 무작위 값을 쓸 수 없어서(Next.js 미리 그리기) 아직 고르지 않음(null) → 캐릭터 자리를 비워 둔다
  */
 let picked: number | null = null;
 const pickOnClient = () => (picked ??= Math.floor(Math.random() * characters.length));
-const pickOnServer = () => 0;
+const pickOnServer = () => null;
 const subscribeNothing = () => () => {};
 
 /** 불러오는 중 화면 전체 (Figma 12-02B·C·D): 연보라 배경 가운데 둥실 캐릭터 */
@@ -44,14 +44,29 @@ export default function LoadingCharacter({
   description?: string;
   className?: string;
 }) {
-  // 서버 화면과 어긋나지 않게 첫 화면은 첫 번째 캐릭터, 그 뒤로 고른 캐릭터
-  const character = characters[useSyncExternalStore(subscribeNothing, pickOnClient, pickOnServer)];
+  // 서버가 그린 첫 화면은 캐릭터 자리가 비어 있고, 브라우저에서 고른 캐릭터 하나만 나타난다 (도중에 바뀌지 않음)
+  const pick = useSyncExternalStore(subscribeNothing, pickOnClient, pickOnServer);
+  // 로딩 화면이 사라지면 다음 로딩 화면에서 새로 고른다
+  useEffect(
+    () => () => {
+      picked = null;
+    },
+    [],
+  );
 
   return (
     <div className={`flex flex-col items-center gap-7 ${className}`} role="status">
       <div className="flex flex-col items-center gap-2">
         <div className="flex h-[158px] w-[150px] justify-center motion-safe:animate-float">
-          <Image src={character} alt="" priority draggable={false} className="h-[158px] w-auto" />
+          {pick !== null && (
+            <Image
+              src={characters[pick]}
+              alt=""
+              priority
+              draggable={false}
+              className="h-[158px] w-auto animate-fade-in"
+            />
+          )}
         </div>
         <Image
           src={shadowImage}
