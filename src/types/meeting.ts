@@ -17,7 +17,9 @@ export interface MeetingSummary {
   type: MeetingType;
   status: MeetingStatus;
   role: MeetingRole;
-  /** 화면에 그대로 보여줄 날짜 문구. 진행 중(아직 날짜 미정)이면 null */
-  dateLabel: string | null;
-  place: string;
+  /**
+   * 이름 아래 보조 문구.
+   * 확정 전 "일정 조율 중 · 서울 강남구 출발", 확정 후 "12/18 (금) 19:30 · 석암생소금구이"
+   */
+  subtitle: string;
 }

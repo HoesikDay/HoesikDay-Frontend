@@ -1,11 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useState } from "react";
 
+import hourglassIcon from "@/assets/images/icons/hourglass.png";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import { DeleteMeetingDialog, LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
+import Toast, { useToast } from "@/components/common/Toast";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { errorMessage, isRoomNotFound } from "@/lib/api";
+import { requestDeleteRoom, requestLeaveRoom } from "@/lib/roomApi";
 import type { MeetingFilter, MeetingSummary } from "@/types/meeting";
 
 import CheersPanel, { CHEERS_PANEL_HEIGHT } from "./CheersPanel";
@@ -13,7 +18,7 @@ import { cheers, pickNextCheer } from "./cheers";
 import HomeHeader from "./HomeHeader";
 import IntroSection from "./IntroSection";
 import MeetingList from "./MeetingList";
-import { mockMeetings } from "./mockMeetings";
+import { useMyMeetings } from "./myRooms";
 import { REMOVE_ANIMATION_MS } from "./SwipeableRow";
 
 const filterTabs: { value: MeetingFilter; label: string }[] = [
@@ -22,24 +27,10 @@ const filterTabs: { value: MeetingFilter; label: string }[] = [
   { value: "invited", label: "초대 받은" },
 ];
 
-const subscribeNothing = () => () => {};
-
-/** 확인용: /?demo=new 로 들어오면 회식이 없는 새 사용자 화면 */
-function useIsNewUserDemo() {
-  return useSyncExternalStore(
-    subscribeNothing,
-    () => new URLSearchParams(window.location.search).get("demo") === "new",
-    () => false, // 서버에서는 기본 화면
-  );
-}
-
 export default function HomeScreen() {
-  const isNewUserDemo = useIsNewUserDemo();
-  // TODO: API가 생기면 서버에서 받은 목록으로 교체
-  const [removedIds, setRemovedIds] = useState<string[]>([]);
-  const meetings = (isNewUserDemo ? [] : mockMeetings).filter(
-    (meeting) => !removedIds.includes(meeting.id),
-  );
+  const { state, reload, removeLocal } = useMyMeetings();
+  const meetings = state.status === "ready" ? state.meetings : [];
+  const [toast, showToast] = useToast();
   const [filter, setFilter] = useState<MeetingFilter>("all");
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [cheer, setCheer] = useState(cheers[0]);
@@ -49,12 +40,11 @@ export default function HomeScreen() {
     maxDistance: CHEERS_PANEL_HEIGHT + 30,
     // 당길 때마다 다른 건배사
     onPullStart: () => setCheer(pickNextCheer),
-    // TODO: API가 생기면 여기서 회식 목록을 다시 불러오기
-    onRefresh: () => {},
+    onRefresh: reload,
   });
 
-  // 참여 중인 회식이 하나도 없으면 새 사용자로 보고 서비스 소개를 보여준다
-  const showIntro = meetings.length === 0;
+  // 참여 중인 회식이 하나도 없으면 새 사용자로 보고 서비스 소개를 보여준다 (불러오는 중에는 아직 모른다)
+  const showIntro = state.status === "ready" && meetings.length === 0;
 
   const visibleMeetings = meetings.filter((meeting) => {
     if (filter === "created") return meeting.role === "host";
@@ -67,15 +57,24 @@ export default function HomeScreen() {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const cancelRemove = useCallback(() => setConfirming(null), []);
 
-  // TODO: 방장 삭제 / 참석자 나가기 API 연결 (지금은 목록에서만 뺀다)
-  const removeMeeting = () => {
+  // 방장은 삭제, 참석자는 나가기. 서버에서 성공해야 목록에서 뺀다
+  const removeMeeting = async () => {
     if (!confirming) return;
-    const { id } = confirming;
+    const { id, role } = confirming;
     setConfirming(null);
+    try {
+      await (role === "host" ? requestDeleteRoom : requestLeaveRoom)(Number(id));
+    } catch (error) {
+      // 이미 삭제됐거나 나간 회식(ROOM_404)이면 목록에서 빼기만 한다
+      if (!isRoomNotFound(error)) {
+        showToast(errorMessage(error));
+        return;
+      }
+    }
     // 줄이 왼쪽으로 밀려나가는 애니메이션이 끝난 뒤 목록에서 뺀다
     setRemovingId(id);
     window.setTimeout(() => {
-      setRemovedIds((current) => [...current, id]);
+      removeLocal(id);
       setRemovingId(null);
       setOpenRowId(null);
     }, REMOVE_ANIMATION_MS);
@@ -125,14 +124,41 @@ export default function HomeScreen() {
             })}
           </div>
 
-          <MeetingList
-            meetings={visibleMeetings}
-            filter={filter}
-            openRowId={openRowId}
-            onOpenRowChange={setOpenRowId}
-            onRemove={setConfirming}
-            removingId={removingId}
-          />
+          {state.status === "loading" && (
+            <div className="mt-[54px] flex flex-col items-center" role="status">
+              <Image
+                src={hourglassIcon}
+                alt=""
+                sizes="56px"
+                draggable={false}
+                className="size-14"
+              />
+              <p className="mt-3 text-sub text-gray-500">회식을 불러오는 중</p>
+            </div>
+          )}
+          {state.status === "error" && (
+            <div className="mt-[54px] flex flex-col items-center px-6 text-center" role="alert">
+              <p className="text-heading font-bold text-gray-800">회식을 불러오지 못했어요</p>
+              <p className="mt-2 text-sub text-gray-500">{state.message}</p>
+              <button
+                type="button"
+                onClick={reload}
+                className="mt-5 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
+              >
+                다시 시도
+              </button>
+            </div>
+          )}
+          {state.status === "ready" && (
+            <MeetingList
+              meetings={visibleMeetings}
+              filter={filter}
+              openRowId={openRowId}
+              onOpenRowChange={setOpenRowId}
+              onRemove={setConfirming}
+              removingId={removingId}
+            />
+          )}
         </section>
       </div>
 
@@ -142,6 +168,7 @@ export default function HomeScreen() {
         </Link>
       </BottomCtaBar>
 
+      <Toast message={toast} />
       {confirming?.role === "host" && (
         <DeleteMeetingDialog onCancel={cancelRemove} onConfirm={removeMeeting} />
       )}
