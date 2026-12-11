@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
 import PageHeader from "@/components/common/PageHeader";
-import type { Address } from "@/types/location";
+import type { Address, HomeAddress } from "@/types/location";
 import type { Profile } from "@/types/profile";
 
 import DrinkToggle from "./DrinkToggle";
@@ -31,8 +31,11 @@ export default function EditProfileScreen({
   onSubmit,
 }: {
   initial: Profile;
-  /** 참여하는 회식의 초대한 사람. 있으면 회사 줄을 보여준다 */
-  inviter?: { name: string; office: Address };
+  /**
+   * 참여하는 회식의 초대한 사람. 있으면 회사 줄을 보여준다.
+   * office가 null(초대한 사람 회사를 쓸 수 없음)이면 회사를 골라야 저장할 수 있다
+   */
+  inviter?: { name: string; office: HomeAddress | null };
   submitLabel: string;
   /** 저장 요청을 보내는 중. 두 번 누르지 못하게 하단 버튼을 끈다 */
   submitting?: boolean;
@@ -49,6 +52,7 @@ export default function EditProfileScreen({
     setSheet(null);
   };
   const closeSheet = useCallback(() => setSheet(null), []);
+  const needsOffice = inviter !== undefined && inviter.office === null && office === null;
 
   return (
     <main className="min-h-dvh bg-white pb-[130px]">
@@ -96,7 +100,7 @@ export default function EditProfileScreen({
 
       <BottomCtaBar>
         <CtaButton
-          disabled={!profile.name.trim() || submitting}
+          disabled={!profile.name.trim() || needsOffice || submitting}
           onClick={() => onSubmit(profile, office)}
         >
           {submitLabel}

@@ -61,16 +61,25 @@ export function deleteRoom(id: string) {
   notify();
 }
 
-/** 회식방 나가기 (참석자). 다시 들어오면 참여 전 화면부터 (TODO: DELETE /api/rooms/{id}/members/me) */
+/**
+ * 회식방 나가기 (참석자). 이후 이 방은 "없는 회식"으로 보이고, 초대 링크로 다시 참여할 수 있다
+ * (TODO: DELETE /api/rooms/{id}/members/me)
+ */
 export function leaveRoom(id: string) {
   const room = findRoom(id);
   if (room) saveRoom({ ...room, joined: false });
 }
 
-/** 참여 정보 입력을 마치면 참여한 방으로 표시 */
-export function markRoomJoined(id: string) {
-  const room = findRoom(id);
-  if (room) saveRoom({ ...room, joined: true });
+/**
+ * 초대 링크로 참여한 방을 이 탭에 저장한다 (지운 적이 있어도 다시 열린다).
+ * TODO: 회식 상세 API를 연동하면 지운다
+ */
+export function saveJoinedRoom(room: Room) {
+  saveSession(
+    DELETED_KEY,
+    loadDeletedIds().filter((deletedId) => deletedId !== room.id),
+  );
+  saveRoom(room);
 }
 
 /**
@@ -78,9 +87,10 @@ export function markRoomJoined(id: string) {
  * 같은 id의 목업 방이 있거나 지운 적이 있어도 방금 만든 방이 열린다
  * TODO: 회식 상세 API를 연동하면 지운다
  */
-export function saveCreatedRoom(id: string, draft: ReadyDraft) {
+export function saveCreatedRoom(id: string, code: string, draft: ReadyDraft) {
   const room: Room = {
     id,
+    code,
     name: draft.name.trim(),
     type: draft.type,
     myId: "me",

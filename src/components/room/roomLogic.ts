@@ -55,6 +55,17 @@ export function newPlaceCandidate(
   };
 }
 
+/* ── 초대 링크 ─────────────────────────── */
+
+/**
+ * 초대 링크: {프론트 주소}/invite/{code}.
+ * 초대 코드가 없는 확인용 목업 방은 회식방 주소로 대신한다
+ */
+export function inviteUrlOf(room: Room) {
+  const path = room.code ? `/invite/${room.code}` : `/meetings/${room.id}`;
+  return window.location.origin + path;
+}
+
 /* ── 탭 ─────────────────────────────── */
 
 /** 탭 이름. 번개는 "일정" 대신 "날짜" (정산 탭은 보류) */

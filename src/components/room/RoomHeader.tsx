@@ -8,16 +8,14 @@ import { formatDateLong, summaryLine } from "./roomLogic";
 import type { Room } from "./types";
 
 /**
- * 회식방 윗부분 (Figma 06-01, 06-09, 05-01).
- * 종류·확정 이름표 → 회식 이름 → (초대받은 안내) → 요약 줄 → (확정됐으면 날짜·장소 띠)
+ * 회식방 윗부분 (Figma 06-01, 06-09).
+ * 종류·확정 이름표 → 회식 이름 → 요약 줄 → (확정됐으면 날짜·장소 띠)
  */
 export default function RoomHeader({
   room,
-  hostName,
   onShowLastTrain,
 }: {
   room: Room;
-  hostName: string;
   /** 확정 띠의 "막차 보기". 없으면(참여 전) 날짜·장소만 보여준다 */
   onShowLastTrain?: () => void;
 }) {
@@ -42,27 +40,7 @@ export default function RoomHeader({
 
       <h1 className="mt-2 text-title1 text-gray-900">{room.name}</h1>
 
-      {/* 초대 링크로 들어와서 아직 참여 전 (Figma 05-01) */}
-      {!room.joined && (
-        <div className="mt-[15px] flex items-center rounded-xl bg-primary-50 px-3.5 py-[12px]">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-body font-bold text-white">
-            {hostName.slice(0, 1)}
-          </span>
-          <div className="ml-2.5 min-w-0">
-            <p className="text-sub font-bold text-primary-dark">{hostName}님이 초대했어요</p>
-            <p className="text-caption text-gray-600">
-              {room.type === "flash"
-                ? "오늘 갈 사람을 모으고 있어요"
-                : "함께 일정과 장소를 정하고 있어요"}{" "}
-              · {room.members.length}명 참여 중
-            </p>
-          </div>
-        </div>
-      )}
-
-      <p className={`text-sub text-gray-600 ${room.joined ? "mt-[7px]" : "mt-1.5"}`}>
-        {summaryLine(room)}
-      </p>
+      <p className="mt-[7px] text-sub text-gray-600">{summaryLine(room)}</p>
 
       {confirmedDate && confirmedPlace && (
         <button

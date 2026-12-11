@@ -21,7 +21,7 @@ async function uploadEach<T>(items: T[], upload: (item: T) => Promise<unknown>) 
  * 회식을 못 만들면 에러를 던지고, 후보를 못 올린 건 에러 없이 allUploaded: false로 알려 준다
  */
 export async function createMeeting(draft: ReadyDraft) {
-  const { roomId } = await createRoom(toCreateRoomRequest(draft));
+  const { roomId, code } = await createRoom(toCreateRoomRequest(draft));
 
   const dates = await uploadEach(draft.dates, (date) => addDateOption(roomId, date));
   const places = await uploadEach(draft.places, async (place) => {
@@ -32,6 +32,8 @@ export async function createMeeting(draft: ReadyDraft) {
 
   return {
     roomId: String(roomId),
+    /** 초대 코드 (초대 링크 /invite/{code}에 쓴다) */
+    code,
     /** 실제로 올라간 후보만 담은 회식 */
     created: { ...draft, dates, places },
     allUploaded: dates.length === draft.dates.length && places.length === draft.places.length,

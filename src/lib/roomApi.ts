@@ -35,3 +35,50 @@ export function addDateOption(roomId: number, date: string) {
 export function addVenueCandidate(roomId: number, body: VenueCandidateRequest) {
   return api<unknown>(`/api/rooms/${roomId}/venue-candidates`, { method: "POST", body });
 }
+
+/** GET /api/rooms/invite/{code} 응답: 참여 전에 보는 회식 정보 (멤버 목록은 없다) */
+export interface InvitePreview {
+  title: string;
+  type: CreateRoomRequest["type"];
+  hostName: string;
+  hostOfficeRoadAddress: string;
+  /** 예전 데이터면 null → 회사를 다시 검색하게 한다 */
+  hostOfficeAddressKey: string | null;
+  /** 예) 서울 강남구 */
+  hostOfficeArea: string;
+  /** "19:30" */
+  startTime: string;
+  /** "22:30" */
+  endTime: string;
+  duration: CreateRoomRequest["duration"];
+  /** 예) 3시간 */
+  durationLabel: string;
+  memberCount: number;
+  /** 확정됐으면 "2026-12-18", 아니면 null */
+  confirmedDate: string | null;
+  confirmedPlaceName: string | null;
+  /** 토큰을 보냈으면 true/false, 안 보냈으면 null */
+  alreadyJoined: boolean | null;
+  /** 이미 참여 중이면 회식 번호, 아니면 null */
+  roomId: number | null;
+}
+
+/** 초대 미리보기. 토큰 없이도 부를 수 있다 (있으면 alreadyJoined를 알려 준다). 없는 코드면 ROOM_404 */
+export function getInvitePreview(code: string) {
+  return api<InvitePreview>(`/api/rooms/invite/${encodeURIComponent(code)}`);
+}
+
+/** 초대 링크로 참여할 때 보내는 이 회식의 회사·술 여부 (내 정보가 먼저 저장돼 있어야 한다) */
+export interface JoinRoomRequest {
+  officeRoadAddress: string;
+  officeAddressKey: string;
+  drinks: boolean;
+}
+
+/** 초대 링크로 참여. 이미 참여 중이면 ROOM_409, 없는 코드면 ROOM_404 */
+export function joinRoomByInvite(code: string, body: JoinRoomRequest) {
+  return api<{ roomId: number }>(`/api/rooms/invite/${encodeURIComponent(code)}/members`, {
+    method: "POST",
+    body,
+  });
+}
