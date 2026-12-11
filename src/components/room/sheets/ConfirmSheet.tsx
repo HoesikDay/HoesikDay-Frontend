@@ -7,14 +7,7 @@ import checkIcon from "@/assets/icons/check.svg";
 import { CtaButton } from "@/components/common/BottomCta";
 import BottomSheet from "@/components/common/BottomSheet";
 
-import {
-  bestDate,
-  formatDateShort,
-  leadingPlace,
-  sortPlaces,
-  sortedDates,
-  tallyDate,
-} from "../roomLogic";
+import { bestDate, formatDateShort, leadingPlace, sortPlaces, sortedDates } from "../roomLogic";
 import type { Room } from "../types";
 
 /**
@@ -43,8 +36,7 @@ export default function ConfirmSheet({
       <p className="mt-3 text-caption font-bold text-gray-500">날짜</p>
       <ul className="mt-2">
         {dates.map((date) => {
-          const tally = tallyDate(date, room.members);
-          const note = `${tally.yes.length}명 가능${tally.requiredNo > 0 ? " · 필수 멤버 불가" : ""}`;
+          const note = `${date.yesCount}명 가능${date.requiredUnavailable ? " · 필수 멤버 불가" : ""}`;
           return (
             <Option
               key={date.id}

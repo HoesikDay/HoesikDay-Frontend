@@ -22,15 +22,45 @@ export interface RoomMember {
   dislike: string;
 }
 
-/** 날짜 후보 */
+/** 투표한 멤버 (날짜 후보의 돼요·애매해요·안 돼요 목록, 미응답 목록) */
+export interface Voter {
+  /** 멤버 id */
+  id: string;
+  name: string;
+  required: boolean;
+  me: boolean;
+}
+
+/** 날짜 후보와 투표 현황 (GET /api/rooms/{roomId}/date-options 한 줄) */
 export interface DateCandidate {
   id: string;
   /** "2026-12-10" */
   date: string;
-  /** 멤버 id → 투표. 안 누른 사람은 없음 */
-  votes: Record<string, Vote>;
-  /** 올린 멤버 id (번개에서 "○○님이 추가"로 보여줌) */
-  addedBy: string;
+  /** 확정된 날짜 (삭제할 수 없다) */
+  confirmed: boolean;
+  yesCount: number;
+  maybeCount: number;
+  noCount: number;
+  /** 아직 응답하지 않은 인원 (참석 중인 멤버 기준) */
+  noResponseCount: number;
+  /** 이름을 볼 수 있는 투표자. 익명이면 애매해요는 비어 있고 안 돼요는 필수 멤버만 있다 (인원은 count로) */
+  yes: Voter[];
+  maybe: Voter[];
+  no: Voter[];
+  /** 필수 멤버 중 안 돼요가 있는지 */
+  requiredUnavailable: boolean;
+  /** 내 투표. 아직 안 했으면 null */
+  myVote: Vote | null;
+}
+
+/** 날짜 탭에서 내가 할 수 있는 것 (서버가 정해 준다) */
+export interface DateRules {
+  /** 날짜 후보 추가·삭제 (공식 = 방장만, 번개 = 전원, 확정이면 false) */
+  canManage: boolean;
+  /** 투표 (불참이거나 확정이면 false) */
+  canVote: boolean;
+  /** 투표 인원 = 지금 참석 중인 멤버 수 */
+  voterCount: number;
 }
 
 /** 장소 후보 */
@@ -85,7 +115,9 @@ export interface Room {
   /** 내 막차 출발 시각 (가는 길 요약에 씀). 예) "00:10" */
   lastTrain: string;
   members: RoomMember[];
+  /** 날짜 후보 (날짜 빠른 순) */
   dates: DateCandidate[];
+  dateRules: DateRules;
   places: PlaceCandidate[];
   areas: AreaRecommendation[];
   /** 확정됐으면 고른 날짜·장소 id */
