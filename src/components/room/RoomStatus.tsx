@@ -5,32 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
-import hourglassIcon from "@/assets/images/icons/hourglass.png";
 import trashIcon from "@/assets/images/icons/trash.png";
+import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 
 import { useRoom } from "./roomStore";
 import type { Room } from "./types";
 
-/** 회식방 불러오는 중 (Figma 12-02) */
+/** 회식방 여는 중 (Figma 12-02B·C·D) */
 export function RoomLoading() {
-  const router = useRouter();
-  return (
-    <main className="min-h-dvh bg-white">
-      <PageHeader onBack={() => router.back()} />
-      <div className="flex flex-col items-center pt-[42px]" role="status">
-        <Image
-          src={hourglassIcon}
-          alt=""
-          sizes="56px"
-          priority
-          draggable={false}
-          className="size-14"
-        />
-        <p className="mt-3 text-sub text-gray-500">방을 불러오는 중</p>
-      </div>
-    </main>
-  );
+  return <LoadingScreen title="회식방 여는 중" description="친구들이 먼저 자리 잡고 있어요" />;
 }
 
 /** 회식을 못 불러옴 (서버에 닿지 못함 등): 서버가 준 문구 + 다시 시도 */

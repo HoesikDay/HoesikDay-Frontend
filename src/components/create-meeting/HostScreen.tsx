@@ -66,7 +66,7 @@ export default function HostScreen() {
   const goBackToCreate = () => router.push(LAST_CREATE_STEP);
 
   if (state.status === "loading") {
-    return <ProfileLoading title="회식 만들기" onBack={goBackToCreate} />;
+    return <ProfileLoading />;
   }
   if (state.status === "error") {
     return (

@@ -42,7 +42,7 @@ export default function MyInfoScreen() {
 
   const goBack = () => router.back();
 
-  if (state.status === "loading") return <ProfileLoading title="내 정보 수정" onBack={goBack} />;
+  if (state.status === "loading") return <ProfileLoading />;
   if (state.status === "error") {
     return (
       <ProfileError
