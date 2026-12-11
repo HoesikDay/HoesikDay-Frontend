@@ -178,6 +178,45 @@
     }
   }
 
+  /* 로딩 캐릭터가 둥실둥실 위아래로 / 그림자는 캐릭터가 올라가면 작고 옅어진다 */
+  --animate-float: float 1.8s ease-in-out infinite;
+  --animate-float-shadow: float-shadow 1.8s ease-in-out infinite;
+  /* "여는 중..."의 점이 하나씩 물결처럼 튀어 오름 (점마다 시작을 늦춘다) */
+  --animate-wave-dot: wave-dot 1.2s ease-in-out infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+
+  @keyframes float-shadow {
+    0%,
+    100% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scaleX(0.8);
+      opacity: 0.6;
+    }
+  }
+
+  @keyframes wave-dot {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(-5px);
+    }
+  }
+
   @keyframes noti-in {
     from {
       opacity: 0;
