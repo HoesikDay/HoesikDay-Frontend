@@ -28,6 +28,7 @@ import {
   roomTabs,
   tabsOf,
 } from "./roomLogic";
+import { toggleRequired, updateMyHomeOrDiet, updateMyRoomInfo } from "./memberActions";
 import { RoomGate } from "./RoomStatus";
 import { forgetRoom, saveRoom } from "./roomStore";
 import RoomTabs from "./RoomTabs";
@@ -91,10 +92,30 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   /** 방 바꾸기. 바꾸면 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기, 지금은 새로고침하면 사라진다) */
   const update = (change: (current: Room) => Room) => saveRoom(change(room));
 
-  /** 내 정보 바꾸기 (TODO: 5-1b에서 PATCH /api/users/me, /api/rooms/{id}/members/me 로 저장) */
-  const updateProfile = (patch: Partial<Profile>) => {
-    update((current) => ({ ...current, myProfile: { ...current.myProfile, ...patch } }));
-    setSheet(null);
+  /**
+   * 멤버 탭에서 바꾸기 (서버 저장). 저장하는 동안 다른 변경은 막고,
+   * 실패하면 서버 문구를 토스트로 보여 주고 값은 그대로 둔다. 성공하면 true
+   */
+  const [saving, setSaving] = useState(false);
+  const save = async (task: () => Promise<void>) => {
+    if (saving) return false;
+    setSaving(true);
+    try {
+      await task();
+      return true;
+    } catch (error) {
+      showToast(errorMessage(error));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** 집·못 먹는 음식. 저장되면 시트를 닫고, 실패하면 시트를 열어 둔 채 다시 시도할 수 있게 한다 */
+  const saveHomeOrDiet = async (
+    patch: Partial<Pick<Profile, "home" | "dislikes" | "customDislike">>,
+  ) => {
+    if (await save(() => updateMyHomeOrDiet(room, patch))) setSheet(null);
   };
 
   const changeTab = (next: RoomTab) => {
@@ -269,23 +290,9 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
           profile={profile}
           inviteUrl={inviteUrl}
           onCopyInvite={() => copy(inviteUrl, "초대 링크를 복사했어요")}
-          onToggleRequired={(memberId) =>
-            update((current) => ({
-              ...current,
-              members: current.members.map((member) =>
-                member.id === memberId ? { ...member, required: !member.required } : member,
-              ),
-            }))
-          }
-          onToggleAttending={(attending) =>
-            update((current) => ({
-              ...current,
-              members: current.members.map((member) =>
-                member.id === current.myId ? { ...member, attending } : member,
-              ),
-            }))
-          }
-          onToggleDrinks={(drinks) => updateProfile({ drinks })}
+          onToggleRequired={(memberId) => save(() => toggleRequired(room, memberId))}
+          onToggleAttending={(attending) => save(() => updateMyRoomInfo(room, { attending }))}
+          onToggleDrinks={(drinks) => save(() => updateMyRoomInfo(room, { drinks }))}
           onEditHome={() => setSheet("home")}
           onEditDiet={() => setSheet("diet")}
         />
@@ -325,14 +332,14 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
         <HomeSheet
           initial={profile.home}
           onClose={closeSheet}
-          onConfirm={(home) => updateProfile({ home })}
+          onConfirm={(home) => saveHomeOrDiet({ home })}
         />
       )}
       {sheet === "diet" && (
         <DietSheet
           initial={{ dislikes: profile.dislikes, customDislike: profile.customDislike }}
           onClose={closeSheet}
-          onConfirm={(diet) => updateProfile(diet)}
+          onConfirm={(diet) => saveHomeOrDiet(diet)}
         />
       )}
       {sheet === "date" && (
