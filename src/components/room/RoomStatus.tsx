@@ -12,7 +12,7 @@ import PageHeader from "@/components/common/PageHeader";
 import { useRoom } from "./roomStore";
 import type { Room } from "./types";
 
-/** 회식방 여는 중 (Figma 12-02B·C·D) */
+/** 회식방 여는 중 (Figma 12-02B) */
 export function RoomLoading() {
   return <LoadingScreen title="회식방 여는 중" description="친구들이 먼저 자리 잡고 있어요" />;
 }

@@ -1,7 +1,7 @@
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 
-/** 내 정보 불러오는 중 (회식방 여는 중과 같은 화면, Figma 12-02B·C·D) */
+/** 내 정보 불러오는 중 (회식방 여는 중과 같은 화면, Figma 12-02B) */
 export function ProfileLoading() {
   return (
     <LoadingScreen
