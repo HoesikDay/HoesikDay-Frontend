@@ -19,10 +19,7 @@ export default function RoomHeader({
   /** 확정 띠의 "막차 보기". 없으면(참여 전) 날짜·장소만 보여준다 */
   onShowLastTrain?: () => void;
 }) {
-  const confirmedDate =
-    room.confirmed && room.dates.find((date) => date.id === room.confirmed?.dateId);
-  const confirmedPlace =
-    room.confirmed && room.places.find((place) => place.id === room.confirmed?.placeId);
+  const confirmed = room.confirmedInfo;
 
   return (
     <section className="px-6 pt-3">
@@ -35,14 +32,14 @@ export default function RoomHeader({
             번개
           </Tag>
         )}
-        {room.confirmed && <Tag>확정</Tag>}
+        {confirmed && <Tag>확정</Tag>}
       </div>
 
       <h1 className="mt-2 text-title1 text-gray-900">{room.name}</h1>
 
       <p className="mt-[7px] text-sub text-gray-600">{summaryLine(room)}</p>
 
-      {confirmedDate && confirmedPlace && (
+      {confirmed && (
         <button
           type="button"
           onClick={onShowLastTrain}
@@ -51,10 +48,10 @@ export default function RoomHeader({
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body font-bold text-primary-dark">
-              {formatDateLong(confirmedDate.date, room.startMinutes)}
+              {formatDateLong(confirmed.date, room.startMinutes)}
             </span>
             <span className="block truncate text-caption text-gray-700">
-              {confirmedPlace.place.name}에서 만나요
+              {confirmed.placeName}에서 만나요
             </span>
           </span>
           {onShowLastTrain && (

@@ -17,16 +17,26 @@ const dietCodes: Record<Exclude<FoodTag, "없어요">, DietCode> = {
 
 /** 서버 → 화면 */
 export function toProfile(info: MyInfoResponse): Profile {
-  const codes = info.dietTags.map((tag) => tag.code);
-  const dislikes = foodTags.filter((tag) => tag !== "없어요" && codes.includes(dietCodes[tag]));
-  const customDislike = info.dietNote ?? "";
   return {
     name: info.name,
     home: toHome(info),
-    // 서버에서는 "없어요"가 빈 목록이다
+    ...toDiet(info.dietTags, info.dietNote),
+    drinks: info.drinks,
+  };
+}
+
+/** 서버 못 먹는 음식(코드 목록 + 직접 입력) → 화면 칩 + 직접 입력 */
+export function toDiet(
+  dietTags: { code: DietCode }[],
+  dietNote: string | null,
+): Pick<Profile, "dislikes" | "customDislike"> {
+  const codes = dietTags.map((tag) => tag.code);
+  const dislikes = foodTags.filter((tag) => tag !== "없어요" && codes.includes(dietCodes[tag]));
+  const customDislike = dietNote ?? "";
+  // 서버에서는 "없어요"가 빈 목록이다
+  return {
     dislikes: dislikes.length === 0 && !customDislike ? ["없어요"] : dislikes,
     customDislike,
-    drinks: info.drinks,
   };
 }
 

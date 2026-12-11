@@ -4,17 +4,11 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import Toast, { useToast } from "@/components/common/Toast";
-import {
-  inviterOfficeOf,
-  meetingTypeOf,
-  prepareJoinedRoom,
-  roomFromInvite,
-} from "@/components/invite/inviteRoom";
+import { inviterOfficeOf, meetingTypeOf } from "@/components/invite/inviteRoom";
 import { useInviteLoad } from "@/components/invite/useInviteLoad";
 import EditProfileScreen from "@/components/profile/EditProfileScreen";
 import { fetchMyProfile, storeMyProfile } from "@/components/profile/myProfile";
 import { RoomLoadError, RoomLoading, RoomNotFound } from "@/components/room/RoomStatus";
-import { saveJoinedRoom } from "@/components/room/roomStore";
 import { errorMessage, isAlreadyJoined } from "@/lib/api";
 import { getInvitePreview, joinRoomByInvite, type InvitePreview } from "@/lib/roomApi";
 import type { Address } from "@/types/location";
@@ -46,10 +40,9 @@ export default function JoinScreen() {
 
   useEffect(() => {
     if (!data || joinedRoomId === null) return;
-    const id = prepareJoinedRoom(joinedRoomId, code, data.preview);
     // replace: 뒤로가기로 이 화면에 돌아와 다시 회식방으로 튕기지 않게
-    router.replace(`/meetings/${id}`);
-  }, [router, code, data, joinedRoomId]);
+    router.replace(`/meetings/${joinedRoomId}`);
+  }, [router, data, joinedRoomId]);
 
   if (state.status === "notFound") return <RoomNotFound />;
   if (state.status === "error") return <RoomLoadError message={state.message} onRetry={retry} />;
@@ -107,8 +100,6 @@ function JoinFlow({
         officeAddressKey: target.addressKey,
         drinks: profile.drinks,
       });
-      // 회식방 화면은 아직 서버와 연결하지 않아서, 열 수 있게 이 탭에도 저장한다 (임시)
-      saveJoinedRoom(roomFromInvite(String(roomId), code, preview, profile));
       // 참여하면 장소 탭부터 (Figma 05-09).
       // replace: 참여를 마친 뒤 뒤로가기로 입력 화면에 돌아오지 않게
       router.replace(`/meetings/${roomId}?tab=place&joined=1`);
@@ -118,7 +109,7 @@ function JoinFlow({
         // 다른 탭·기기에서 이미 참여했다. 토큰이 생겼으니 미리보기를 다시 불러 회식 번호를 알아낸다
         const latest = await getInvitePreview(code).catch(() => null);
         if (latest?.roomId != null) {
-          router.replace(`/meetings/${prepareJoinedRoom(latest.roomId, code, latest)}`);
+          router.replace(`/meetings/${latest.roomId}`);
           return true;
         }
       }

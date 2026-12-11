@@ -1,6 +1,7 @@
 import type { Duration, Place } from "@/components/create-meeting/types";
 import type { Address } from "@/types/location";
 import type { MeetingType } from "@/types/meeting";
+import type { Profile } from "@/types/profile";
 
 /** 날짜 투표: 돼요 / 애매해요 / 안 돼요 */
 export type Vote = "yes" | "maybe" | "no";
@@ -57,19 +58,23 @@ export interface AreaRecommendation {
   avgHome: number;
 }
 
-/** 회식방 한 개 (회식 조회 API 응답이 될 것) */
+/** 회식방 한 개 (GET /api/rooms/{roomId} 응답을 화면 모양으로 바꾼 것, roomMapper) */
 export interface Room {
   id: string;
   name: string;
   type: MeetingType;
-  /** 초대 코드. 초대 링크는 /invite/{code}. 확인용 목업 방에는 없다 */
-  code?: string;
-  /** 이 기기 사용자의 멤버 id */
+  /** 초대 코드. 초대 링크는 /invite/{code} */
+  code: string;
+  /** 내 멤버 id */
   myId: string;
   hostId: string;
-  /** 초대 링크로 들어와서 아직 참여 정보를 입력하지 않았으면 false (Figma 05-01) */
-  joined: boolean;
+  /** 이 회식에서 내가 출발하는 회사. dong 자리에 "서울 강남구" 같은 짧은 지역 이름이 들어 있다 */
   office: Address;
+  /**
+   * 하단 "내 정보"에 보여 줄 내 정보 (이름·집·못 먹는 음식은 내 정보 값, 술은 이 회식 값).
+   * 집 주소는 회식 상세 응답에 주소 키가 없어서 addressKey가 빈 문자열이다
+   */
+  myProfile: Profile;
   /** 시작 시간. 자정부터 몇 분 (19:00 = 1140) */
   startMinutes: number;
   duration: Duration;
@@ -85,6 +90,8 @@ export interface Room {
   areas: AreaRecommendation[];
   /** 확정됐으면 고른 날짜·장소 id */
   confirmed: { dateId: string; placeId: string } | null;
+  /** 확정된 날짜("2026-12-18")와 장소 이름. 윗부분 확정 띠에 쓴다 (날짜·장소 후보를 몰라도 보여 줄 수 있게) */
+  confirmedInfo: { date: string; placeName: string } | null;
 }
 
 export type RoomTab = "member" | "date" | "place" | "confirm";

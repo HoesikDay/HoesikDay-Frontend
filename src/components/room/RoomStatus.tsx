@@ -3,10 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 
 import hourglassIcon from "@/assets/images/icons/hourglass.png";
 import trashIcon from "@/assets/images/icons/trash.png";
 import PageHeader from "@/components/common/PageHeader";
+
+import { useRoom } from "./roomStore";
+import type { Room } from "./types";
 
 /** 회식방 불러오는 중 (Figma 12-02) */
 export function RoomLoading() {
@@ -69,4 +73,23 @@ export function RoomNotFound() {
       </div>
     </main>
   );
+}
+
+/**
+ * 회식방을 불러와서 다 받으면 children(room)을 그린다.
+ * 불러오는 중 / 없는 회식 / 불러오기 실패 화면은 여기서 보여 준다.
+ * 방이 바뀌면(서버에서 새로 받거나 화면에서 바꾸면) children이 새 방으로 다시 그려진다
+ */
+export function RoomGate({
+  roomId,
+  children,
+}: {
+  roomId: string;
+  children: (room: Room) => ReactNode;
+}) {
+  const [state, retry] = useRoom(roomId);
+  if (state.status === "notFound") return <RoomNotFound />;
+  if (state.status === "error") return <RoomLoadError message={state.message} onRetry={retry} />;
+  if (state.status === "loading") return <RoomLoading />;
+  return children(state.room);
 }

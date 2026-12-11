@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import logoutIcon from "@/assets/icons/logout.svg";
 import settingsIcon from "@/assets/icons/settings.svg";
@@ -12,10 +12,8 @@ import PageHeader from "@/components/common/PageHeader";
 import Toast, { useToast } from "@/components/common/Toast";
 import AddPlaceSheet from "@/components/create-meeting/sheets/AddPlaceSheet";
 import type { Place } from "@/components/create-meeting/types";
-import { emptyProfile, loadProfile, saveProfile } from "@/components/profile/profileStorage";
 import DietSheet from "@/components/profile/sheets/DietSheet";
 import HomeSheet from "@/components/profile/sheets/HomeSheet";
-import { useIsClient } from "@/hooks/useIsClient";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import { requestLeaveRoom } from "@/lib/roomApi";
 import type { Profile } from "@/types/profile";
@@ -30,15 +28,8 @@ import {
   roomTabs,
   tabsOf,
 } from "./roomLogic";
-import { RoomLoading, RoomNotFound } from "./RoomStatus";
-import {
-  findRoom,
-  getRoomSnapshot,
-  isServerRoom,
-  leaveRoom,
-  saveRoom,
-  subscribeRooms,
-} from "./roomStore";
+import { RoomGate } from "./RoomStatus";
+import { forgetRoom, saveRoom } from "./roomStore";
 import RoomTabs from "./RoomTabs";
 import ConfirmSheet from "./sheets/ConfirmSheet";
 import DateWheelSheet from "./sheets/DateWheelSheet";
@@ -53,47 +44,39 @@ type SheetName = "home" | "diet" | "date" | "place" | "confirm";
 
 /**
  * /meetings/[id] — 회식방 (Figma 06, 06B, 07, 12).
- * 참여하지 않았거나 나간 회식은 "없는 회식" (참여 전 미리보기는 초대 링크 /invite/{code}).
- * 회식방 데이터와 내 정보는 브라우저 저장소에 있어서, 브라우저에서 그릴 때까지 "불러오는 중"을 보여준다.
+ * 서버(GET /api/rooms/{roomId})에서 불러온다. 참여하지 않았거나 나간 회식은 "없는 회식"
+ * (참여 전 미리보기는 초대 링크 /invite/{code}).
  * ?tab= 으로 탭을 기억하고, 참여를 마치고 오면 ?joined=1 로 "참여했어요" 안내를 띄운다.
  * 회식을 만들 때 못 올린 후보가 있으면 ?notice=partial 로 알려 준다
  */
 export default function RoomScreen() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const isClient = useIsClient();
-  if (!isClient) return <RoomLoading />;
 
   const joined = searchParams.get("joined");
-  // 참여를 마치고 돌아오면(joined가 바뀌면) 저장소에서 방을 새로 읽는다
+  // 참여를 마치고 돌아오면(joined가 바뀌면) 서버에서 방을 새로 읽고 안내를 띄운다
   const notice =
     joined === "1"
       ? "회식에 참여했어요"
       : searchParams.get("notice") === "partial"
         ? "회식은 만들었지만 올리지 못한 후보가 있어요"
         : null;
-  return <RoomLoader key={`${id}:${joined ?? ""}`} roomId={id} notice={notice} />;
+  return (
+    <RoomGate key={`${id}:${joined ?? ""}`} roomId={id}>
+      {(room) => <RoomView room={room} notice={notice} />}
+    </RoomGate>
+  );
 }
 
-function RoomLoader({ roomId, notice }: { roomId: string; notice: string | null }) {
-  const [initial] = useState(() => findRoom(roomId));
-  if (!initial?.joined) return <RoomNotFound />;
-  return <RoomView initial={initial} notice={notice} />;
-}
-
-/** notice: 들어오자마자 한 번 띄울 안내 */
-function RoomView({ initial, notice }: { initial: Room; notice: string | null }) {
+/**
+ * room: roomStore에 있는 방. 바꾸면 saveRoom → 이 화면이 새 방으로 다시 그려진다.
+ * notice: 들어오자마자 한 번 띄울 안내
+ */
+function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // 방 데이터는 roomStore를 구독해서 읽는다. 회식 설정에서 이름·시간을 바꾸고 돌아와도 바로 반영된다
-  const room =
-    useSyncExternalStore(
-      subscribeRooms,
-      () => getRoomSnapshot(initial.id),
-      () => null,
-    ) ?? initial;
-  const [profile, setProfile] = useState<Profile>(() => loadProfile() ?? emptyProfile);
+  const profile = room.myProfile;
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [toast, showToast] = useToast(notice);
@@ -105,13 +88,12 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
   const myName = profile.name || "나";
   const inviteUrl = inviteUrlOf(room);
 
-  /** 방 바꾸기 + 저장. 저장하면 구독 중인 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기) */
+  /** 방 바꾸기. 바꾸면 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기, 지금은 새로고침하면 사라진다) */
   const update = (change: (current: Room) => Room) => saveRoom(change(room));
 
+  /** 내 정보 바꾸기 (TODO: 5-1b에서 PATCH /api/users/me, /api/rooms/{id}/members/me 로 저장) */
   const updateProfile = (patch: Partial<Profile>) => {
-    const next = { ...profile, ...patch };
-    setProfile(next);
-    saveProfile(next);
+    update((current) => ({ ...current, myProfile: { ...current.myProfile, ...patch } }));
     setSheet(null);
   };
 
@@ -231,26 +213,24 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
     );
   }
 
-  // 서버에서 나간 뒤 이 탭에 저장한 방도 지운다. 이미 없는 회식(ROOM_404)이면 나간 것으로 본다
+  // 이미 없는 회식(ROOM_404)이면 나간 것으로 본다
   const leave = async () => {
     setConfirmingLeave(false);
-    if (isServerRoom(room)) {
-      try {
-        await requestLeaveRoom(Number(room.id));
-      } catch (error) {
-        if (!isRoomNotFound(error)) {
-          showToast(errorMessage(error));
-          return;
-        }
+    try {
+      await requestLeaveRoom(Number(room.id));
+    } catch (error) {
+      if (!isRoomNotFound(error)) {
+        showToast(errorMessage(error));
+        return;
       }
     }
-    leaveRoom(room.id);
+    forgetRoom(room.id);
     router.replace("/");
   };
   const cancelLeave = useCallback(() => setConfirmingLeave(false), []);
 
   // 오른쪽 위: 방장은 회식 설정, 참석자는 나가기 확인창 (방장은 나갈 수 없고 설정에서 삭제한다)
-  const headerAction = !room.joined ? undefined : host ? (
+  const headerAction = host ? (
     <button
       type="button"
       onClick={() => router.push(`/meetings/${room.id}/settings`)}
@@ -273,72 +253,70 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
   return (
     <main className={`min-h-dvh bg-white ${cta ? "pb-[130px]" : "pb-10"}`}>
       <PageHeader onBack={() => router.push("/")} title={room.name} action={headerAction} />
-      {/* 막차 보기 → 가는 길(집에 가기). TODO: 동네 가게는 다음 이슈(Figma 08) */}
-      <RoomHeader room={room} onShowLastTrain={room.joined ? () => showRoute("home") : undefined} />
+      {/* 막차 보기 → 가는 길(집에 가기) */}
+      <RoomHeader room={room} onShowLastTrain={() => showRoute("home")} />
 
-      {room.joined && (
-        <>
-          <RoomTabs
-            tabs={tabsOf(room)}
-            value={tab}
-            onChange={changeTab}
-            confirmed={Boolean(room.confirmed)}
-          />
+      <RoomTabs
+        tabs={tabsOf(room)}
+        value={tab}
+        onChange={changeTab}
+        confirmed={Boolean(room.confirmed)}
+      />
 
-          {tab === "member" && (
-            <MembersTab
-              room={room}
-              profile={profile}
-              inviteUrl={inviteUrl}
-              onCopyInvite={() => copy(inviteUrl, "초대 링크를 복사했어요")}
-              onToggleRequired={(memberId) =>
-                update((current) => ({
-                  ...current,
-                  members: current.members.map((member) =>
-                    member.id === memberId ? { ...member, required: !member.required } : member,
-                  ),
-                }))
-              }
-              onToggleAttending={(attending) =>
-                update((current) => ({
-                  ...current,
-                  members: current.members.map((member) =>
-                    member.id === current.myId ? { ...member, attending } : member,
-                  ),
-                }))
-              }
-              onToggleDrinks={(drinks) => updateProfile({ drinks })}
-              onEditHome={() => setSheet("home")}
-              onEditDiet={() => setSheet("diet")}
-            />
-          )}
-          {tab === "date" && (
-            <DatesTab
-              room={room}
-              myName={myName}
-              onOpenAdd={() => setSheet("date")}
-              onVote={voteDate}
-              onDelete={deleteDate}
-            />
-          )}
-          {tab === "place" && (
-            <PlacesTab
-              room={room}
-              myName={myName}
-              onVote={votePlace}
-              onDelete={deletePlace}
-              onShowArea={showArea}
-            />
-          )}
-          {tab === "confirm" && (
-            <ConfirmTab
-              room={room}
-              onCancelConfirm={() => update((current) => ({ ...current, confirmed: null }))}
-              home={profile.home}
-              onShowRoute={showRoute}
-            />
-          )}
-        </>
+      {tab === "member" && (
+        <MembersTab
+          room={room}
+          profile={profile}
+          inviteUrl={inviteUrl}
+          onCopyInvite={() => copy(inviteUrl, "초대 링크를 복사했어요")}
+          onToggleRequired={(memberId) =>
+            update((current) => ({
+              ...current,
+              members: current.members.map((member) =>
+                member.id === memberId ? { ...member, required: !member.required } : member,
+              ),
+            }))
+          }
+          onToggleAttending={(attending) =>
+            update((current) => ({
+              ...current,
+              members: current.members.map((member) =>
+                member.id === current.myId ? { ...member, attending } : member,
+              ),
+            }))
+          }
+          onToggleDrinks={(drinks) => updateProfile({ drinks })}
+          onEditHome={() => setSheet("home")}
+          onEditDiet={() => setSheet("diet")}
+        />
+      )}
+      {tab === "date" && (
+        <DatesTab
+          room={room}
+          myName={myName}
+          onOpenAdd={() => setSheet("date")}
+          onVote={voteDate}
+          onDelete={deleteDate}
+        />
+      )}
+      {tab === "place" && (
+        <PlacesTab
+          room={room}
+          myName={myName}
+          onVote={votePlace}
+          onDelete={deletePlace}
+          onShowArea={showArea}
+        />
+      )}
+      {tab === "confirm" && (
+        <ConfirmTab
+          room={room}
+          onCancelConfirm={() =>
+            update((current) => ({ ...current, confirmed: null, confirmedInfo: null }))
+          }
+          home={profile.home}
+          onShowRoute={showRoute}
+        />
       )}
       {cta && <BottomCtaBar>{cta}</BottomCtaBar>}
       <Toast message={toast} />
@@ -377,7 +355,16 @@ function RoomView({ initial, notice }: { initial: Room; notice: string | null })
           room={room}
           onClose={closeSheet}
           onConfirm={(dateId, placeId) => {
-            update((current) => ({ ...current, confirmed: { dateId, placeId } }));
+            update((current) => {
+              const date = current.dates.find((item) => item.id === dateId);
+              const place = current.places.find((item) => item.id === placeId);
+              return {
+                ...current,
+                confirmed: { dateId, placeId },
+                confirmedInfo:
+                  date && place ? { date: date.date, placeName: place.place.name } : null,
+              };
+            });
             setSheet(null);
             showToast("확정했어요! 멤버들에게 알렸어요");
           }}

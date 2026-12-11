@@ -9,7 +9,6 @@ import RejoinScreen from "@/components/join/RejoinScreen";
 import EditProfileScreen from "@/components/profile/EditProfileScreen";
 import { fetchMyProfile, storeMyProfile } from "@/components/profile/myProfile";
 import { ProfileError, ProfileLoading } from "@/components/profile/ProfileStatus";
-import { saveCreatedRoom } from "@/components/room/roomStore";
 import { errorMessage } from "@/lib/api";
 import type { Profile } from "@/types/profile";
 
@@ -92,9 +91,7 @@ export default function HostScreen() {
     try {
       await storeMyProfile(stored.current ?? saved, profile);
       stored.current = profile;
-      const { roomId, code, created, allUploaded } = await createMeeting(draft);
-      // 회식방 화면은 아직 서버와 연결하지 않아서, 열 수 있게 이 탭에도 저장한다
-      saveCreatedRoom(roomId, code, created);
+      const { roomId, allUploaded } = await createMeeting(draft);
       finishDraft();
       // 방장은 초대 링크부터 보내도록 멤버 탭.
       // replace: 다 만든 뒤 뒤로가기를 해도 이 화면으로 돌아오지 않게

@@ -9,14 +9,12 @@ import houseIcon from "@/assets/images/icons/house.png";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
-import { emptyProfile, loadProfile, saveProfile } from "@/components/profile/profileStorage";
 import HomeSheet from "@/components/profile/sheets/HomeSheet";
-import { useIsClient } from "@/hooks/useIsClient";
 import type { HomeLocation } from "@/types/profile";
 
 import { formatWon, lastTrainStatus } from "../roomLogic";
-import { RoomLoading, RoomNotFound } from "../RoomStatus";
-import { findRoom } from "../roomStore";
+import { RoomGate } from "../RoomStatus";
+import { saveRoom } from "../roomStore";
 import type { PlaceCandidate, Room } from "../types";
 import RouteCard from "./RouteCard";
 import {
@@ -46,18 +44,16 @@ const modeOptions: { value: RouteMode | "all"; label: string }[] = [
  */
 export default function RouteScreen() {
   const { id } = useParams<{ id: string }>();
-  const isClient = useIsClient();
-  if (!isClient) return <RoomLoading />;
-  return <RouteLoader key={id} roomId={id} />;
-}
-
-function RouteLoader({ roomId }: { roomId: string }) {
-  const [room] = useState(() => findRoom(roomId));
-  if (!room) return <RoomNotFound />;
-  const candidate = room.places.find((place) => place.id === room.confirmed?.placeId);
-  // 참여 전이거나 아직 확정 전이면 가는 길이 없다
-  if (!room.joined || !candidate) return <NotConfirmed roomId={room.id} />;
-  return <RouteView room={room} candidate={candidate} />;
+  return (
+    <RoomGate key={id} roomId={id}>
+      {(room) => {
+        const candidate = room.places.find((place) => place.id === room.confirmed?.placeId);
+        // 아직 확정 전이면 가는 길이 없다 (TODO: 장소 후보 연동 전에는 확정된 장소를 몰라서 항상 여기로 온다)
+        if (!candidate) return <NotConfirmed roomId={room.id} />;
+        return <RouteView room={room} candidate={candidate} />;
+      }}
+    </RoomGate>
+  );
 }
 
 function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate }) {
@@ -66,7 +62,7 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
   const direction: RouteDirection = searchParams.get("to") === "home" ? "home" : "place";
   const roomHref = `/meetings/${room.id}?tab=confirm`;
 
-  const [home, setHome] = useState<HomeLocation | null>(() => (loadProfile() ?? emptyProfile).home);
+  const home = room.myProfile.home;
   const [editingHome, setEditingHome] = useState(false);
 
   const goBack = () => {
@@ -75,9 +71,9 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
     else router.replace(roomHref);
   };
 
+  /** 집 바꾸기. 회식방 내 정보에도 바로 반영된다 (TODO: 5-1b에서 PATCH /api/users/me) */
   const saveHome = (next: HomeLocation) => {
-    saveProfile({ ...(loadProfile() ?? emptyProfile), home: next });
-    setHome(next);
+    saveRoom({ ...room, myProfile: { ...room.myProfile, home: next } });
     setEditingHome(false);
   };
 
