@@ -7,7 +7,7 @@ import type { MeetingType } from "@/types/meeting";
 const FAKE_ROWS = 4;
 
 /**
- * 참여 전 회식방 아랫부분 (Figma 05-01 변형).
+ * 확정된 회식의 초대 미리보기 아랫부분 (Figma 05-01 변형). 확정 전에는 후보 목록(InviteCandidates)을 보여 준다.
  * 탭·멤버·투표는 참여한 사람만 볼 수 있어서, 실제 내용 대신 모양만 비슷한 가짜 줄을 흐리게 깔고
  * 그 위에 "참여하면 볼 수 있어요" 안내를 올린다.
  * 진짜 데이터를 흐리게 하는 게 아니라 아예 그리지 않으므로, 개발자 도구로 열어 봐도 내용이 없다
@@ -53,7 +53,7 @@ export default function LockedPreview({ type }: { type: MeetingType }) {
         </span>
         <p className="mt-4 text-heading font-bold text-gray-900">참여하면 볼 수 있어요</p>
         <p className="mt-1.5 text-sub text-gray-600">
-          멤버와 날짜·장소 투표는
+          멤버와 투표 현황은
           <br />
           회식에 참여한 사람만 볼 수 있어요
         </p>

@@ -5,7 +5,7 @@ import Tag from "@/components/common/Tag";
 import { formatDateLong } from "@/components/room/roomLogic";
 import type { InvitePreview } from "@/lib/roomApi";
 
-import { toMinutes } from "./inviteRoom";
+import { isInviteConfirmed, toMinutes } from "./inviteRoom";
 
 /**
  * 초대 링크 미리보기 윗부분 (Figma 05-01).
@@ -13,7 +13,7 @@ import { toMinutes } from "./inviteRoom";
  * 회식방 윗부분(RoomHeader)과 같은 모양이고, 미리보기 응답만으로 그린다
  */
 export default function InviteHeader({ preview }: { preview: InvitePreview }) {
-  const confirmed = Boolean(preview.confirmedDate && preview.confirmedPlaceName);
+  const confirmed = isInviteConfirmed(preview);
   const summary = [
     `${preview.hostOfficeArea} 출발`,
     `${preview.startTime}~${preview.endTime}`,

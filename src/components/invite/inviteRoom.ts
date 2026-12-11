@@ -33,6 +33,10 @@ export function toMinutes(time: string) {
   return hour * 60 + minute;
 }
 
+/** 확정된 회식인지. 후보 목록이 비어 있다고 확정된 건 아니다 */
+export const isInviteConfirmed = (preview: InvitePreview) =>
+  Boolean(preview.confirmedDate && preview.confirmedPlaceName);
+
 export const meetingTypeOf = (preview: InvitePreview): MeetingType =>
   preview.type === "OFFICIAL" ? "official" : "flash";
 
