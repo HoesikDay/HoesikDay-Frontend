@@ -222,6 +222,30 @@ export function getRoomDetail(roomId: number) {
   return api<RoomDetail>(`/api/rooms/${roomId}`);
 }
 
+/** 회식 설정에서 바꿀 항목만 (보내지 않은 항목은 그대로) */
+export interface UpdateRoomRequest {
+  /** 지울 수 없다 (빈 값이면 400) */
+  title?: string;
+  /**
+   * 회식 회사. 도로명·주소 키를 함께 보낸다. "회사에서 N분"·추천 동네·가게 검색 순서가 이 회사 기준으로 바뀐다.
+   * 이미 참여한 멤버(방장 포함)의 "이 회식에서 출발하는 회사"는 그대로다
+   */
+  officeRoadAddress?: string;
+  officeAddressKey?: string;
+  /** "19:30" */
+  startTime?: string;
+  duration?: InvitePreview["duration"];
+  /** 1인 예산 (원, 공식 회식만). null이면 지운다 */
+  budgetPerPerson?: number | null;
+  /** "안 돼요" 익명 (공식 회식만) */
+  anonymous?: boolean;
+}
+
+/** 회식 설정 변경 (방장). 바뀐 회식 상세를 돌려준다. 방장이 아니면 ROOM_403_2 */
+export function updateRoom(roomId: number, body: UpdateRoomRequest) {
+  return api<RoomDetail>(`/api/rooms/${roomId}`, { method: "PATCH", body });
+}
+
 /** 이 회식의 내 정보 중 바꿀 항목만 (이 회식에만 저장, 내 정보 /me는 그대로). 회사는 도로명·주소 키를 함께 보낸다 */
 export interface UpdateMyRoomMemberRequest {
   officeRoadAddress?: string;

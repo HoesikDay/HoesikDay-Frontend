@@ -7,7 +7,7 @@ import type { CompanyAddress, Duration, MeetingDraft, Place, PlaceCategory } fro
 /** 회사 주소까지 채워서 서버로 보낼 수 있는 회식 */
 export type ReadyDraft = MeetingDraft & { address: CompanyAddress };
 
-const durationCodes: Record<Duration, CreateRoomRequest["duration"]> = {
+export const durationCodes: Record<Duration, CreateRoomRequest["duration"]> = {
   "2h": "TWO_HOURS",
   "2.5h": "TWO_HALF_HOURS",
   "3h": "THREE_HOURS",

@@ -15,11 +15,12 @@ import type { Address } from "@/types/location";
  * 결과를 누르면 바로 바뀌고 닫힌다
  */
 export default function OfficeAddressSheet({
-  initial,
+  currentKey,
   onClose,
   onSelect,
 }: {
-  initial: Address;
+  /** 지금 회식 회사의 주소 키 (모르면 null) */
+  currentKey: string | null;
   onClose: () => void;
   onSelect: (address: Address) => void;
 }) {
@@ -49,7 +50,7 @@ export default function OfficeAddressSheet({
         results={search.addresses}
         query={query.trim()}
         onSelect={onSelect}
-        selectedKey={initial.addressKey}
+        selectedKey={currentKey ?? undefined}
         hasNext={search.hasNext}
         onLoadMore={search.loadMore}
       />
