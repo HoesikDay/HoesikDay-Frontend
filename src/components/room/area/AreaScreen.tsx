@@ -7,6 +7,8 @@ import { useState, type ReactNode } from "react";
 import bookmarkIcon from "@/assets/icons/bookmark.svg";
 import bookmarkFilledIcon from "@/assets/icons/bookmark-filled.svg";
 import chevronLeft from "@/assets/icons/chevron-left.svg";
+import LoadMoreTrigger from "@/components/common/LoadMoreTrigger";
+import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
 import Toast, { useToast } from "@/components/common/Toast";
 import { formatDistance } from "@/components/create-meeting/format";
@@ -14,15 +16,16 @@ import { placeCategories, type PlaceCategory } from "@/components/create-meeting
 import { errorMessage } from "@/lib/api";
 
 import { addPlace } from "../placeActions";
-import { formatWon } from "../roomLogic";
 import { RoomGate } from "../RoomStatus";
 import type { Room } from "../types";
-import { categoryStyle, mockAreaRestaurants, type AreaRestaurant } from "./areaRestaurants";
+import { categoryStyle } from "./categoryStyle";
+import { useAreaRestaurants, type AreaRestaurant } from "./useAreaRestaurants";
 
 /**
- * /meetings/[id]/area?name=강남 — 동네 가게 보기 (Figma 08-01 ~ 08-04).
+ * /meetings/[id]/area?station=21&name=역삼 — 동네 가게 보기 (Figma 08-01 ~ 08-04).
  * 장소 탭 "여기서 모이면 공평해요"의 "이 동네 가게 보기 →"에서 들어온다.
- * 검색 + 음식 종류 칩으로 거르고, 책갈피를 누르면 장소 후보에 올린다
+ * 역에서 1km 안 가게를 가까운 순으로 보여 주고, 검색 + 음식 종류 칩으로 거른다 (서버에서 거름).
+ * 책갈피를 누르면 장소 후보에 올린다 (POST venue-candidates { restaurantId })
  */
 export default function AreaScreen() {
   const { id } = useParams<{ id: string }>();
@@ -36,47 +39,20 @@ export default function AreaScreen() {
 /** room: roomStore의 방. 책갈피로 후보를 올리면 장소 탭에도 바로 보인다 */
 function AreaView({ room }: { room: Room }) {
   const router = useRouter();
-  const area = useSearchParams().get("name") ?? "";
+  const searchParams = useSearchParams();
+  const stationId = Number(searchParams.get("station"));
+  const info = room.areas?.list.find((area) => area.stationId === stationId);
+  // 이름은 주소로 같이 받는다 (추천 목록에 없는 역이어도 제목을 그릴 수 있게)
+  const station = `${info?.name ?? searchParams.get("name") ?? ""}역`;
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PlaceCategory | null>(null);
   const [toast, showToast] = useToast();
-  const [restaurants] = useState(() => mockAreaRestaurants(area));
-
-  const station = `${area}역`;
-  const info = room.areas.find((item) => item.name === area);
-  const canAdd = room.placeRules.canAdd;
-  const keyword = query.trim();
-  const shown = restaurants.filter(
-    (restaurant) =>
-      (!category || restaurant.category === category) &&
-      (!keyword || restaurant.name.toLowerCase().includes(keyword.toLowerCase())),
-  );
 
   const goBack = () => {
     // 주소로 바로 들어왔으면 돌아갈 곳이 없으니 회식방 장소 탭으로
     if (window.history.length > 1) router.back();
     else router.replace(`/meetings/${room.id}?tab=place`);
-  };
-
-  // TODO(#38): 동네 가게 API가 붙으면 restaurantId로 비교한다 (지금은 임시 가게라 이름으로)
-  const isAdded = (restaurant: AreaRestaurant) =>
-    room.places.some((candidate) => candidate.place.name === restaurant.name);
-
-  // 장소 후보로 올린다 (서버 저장). TODO(#38): 임시 가게에는 restaurantId가 없어 지금은 실패한다
-  const add = async (restaurant: AreaRestaurant) => {
-    const place = {
-      id: restaurant.id,
-      name: restaurant.name,
-      category: restaurant.category,
-      station: restaurant.nearestStation,
-    };
-    try {
-      await addPlace(room, place);
-      showToast("후보에 추가했어요");
-    } catch (error) {
-      showToast(errorMessage(error));
-    }
   };
 
   return (
@@ -127,30 +103,101 @@ function AreaView({ room }: { room: Room }) {
 
       <p className="mt-0.5 px-6 text-caption text-gray-500">
         <b className="font-bold text-gray-800">{station}</b>
-        {info && ` · 회사에서 ${info.fromOffice}분 · 귀가 평균 ${info.avgHome}분`}
+        {info?.fromOffice != null && ` · 회사에서 ${info.fromOffice}분`}
+        {info && ` · 귀가 평균 ${info.avgHome}분`}
       </p>
 
-      {shown.length === 0 ? (
-        <p className="pt-11 text-center text-body text-gray-500">
-          {keyword ? `‘${keyword}’에 맞는 가게가 없어요` : "이 종류 가게가 없어요"}
-        </p>
+      {Number.isInteger(stationId) && stationId > 0 ? (
+        // 음식 종류를 바꾸면 목록을 새로 그려 처음부터 받는다 (이전 종류 가게가 잠깐 남아 보이지 않게)
+        <RestaurantList
+          key={category ?? "all"}
+          room={room}
+          stationId={stationId}
+          station={station}
+          keyword={query}
+          category={category}
+          onToast={showToast}
+        />
       ) : (
-        <ul className="mt-1">
-          {shown.map((restaurant) => (
-            <RestaurantCard
-              key={restaurant.id}
-              restaurant={restaurant}
-              budget={room.budget}
-              // 후보를 올릴 수 없는 사람(공식 회식 참석자)에게는 책갈피를 숨긴다
-              added={canAdd ? isAdded(restaurant) : undefined}
-              onAdd={() => add(restaurant)}
-            />
-          ))}
-        </ul>
+        <p className="pt-11 text-center text-body text-gray-500">동네를 찾을 수 없어요</p>
       )}
 
       <Toast message={toast} />
     </main>
+  );
+}
+
+function RestaurantList({
+  room,
+  stationId,
+  station,
+  keyword,
+  category,
+  onToast,
+}: {
+  room: Room;
+  stationId: number;
+  /** "역삼역" */
+  station: string;
+  keyword: string;
+  category: PlaceCategory | null;
+  onToast: (message: string) => void;
+}) {
+  const { status, restaurants, error, hasNext, loadMore } = useAreaRestaurants(
+    room.id,
+    stationId,
+    keyword,
+    category,
+  );
+  // 올리는 중인 가게 (두 번 눌러 두 번 올리지 않게)
+  const [adding, setAdding] = useState<number | null>(null);
+
+  const canAdd = room.placeRules.canAdd;
+  // 받아 온 뒤에 올렸을 수도 있으니 지금 방의 후보와도 비교한다
+  const isAdded = (restaurant: AreaRestaurant) =>
+    restaurant.added ||
+    room.places.some((candidate) => candidate.place.restaurantId === restaurant.restaurantId);
+
+  // 장소 후보로 올린다 (서버 저장). 장소 탭 목록도 같이 바뀐다
+  const add = async (restaurant: AreaRestaurant) => {
+    if (adding !== null) return;
+    setAdding(restaurant.restaurantId ?? null);
+    try {
+      await addPlace(room, restaurant);
+      onToast("후보에 추가했어요");
+    } catch (addError) {
+      onToast(errorMessage(addError));
+    } finally {
+      setAdding(null);
+    }
+  };
+
+  const trimmed = keyword.trim();
+  return (
+    <>
+      <SearchFeedback
+        status={status}
+        error={error}
+        empty={restaurants.length === 0}
+        emptyMessage={trimmed ? `‘${trimmed}’에 맞는 가게가 없어요` : "이 종류 가게가 없어요"}
+        className="pt-11"
+      />
+      {restaurants.length > 0 && (
+        <ul className="mt-1">
+          {restaurants.map((restaurant) => (
+            <RestaurantCard
+              key={restaurant.id}
+              restaurant={restaurant}
+              station={station}
+              // 후보를 올릴 수 없는 사람(공식 회식 참석자, 확정된 회식)에게는 책갈피를 숨긴다
+              added={canAdd ? isAdded(restaurant) : undefined}
+              onAdd={() => add(restaurant)}
+            />
+          ))}
+          {hasNext && <LoadMoreTrigger onVisible={loadMore} />}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -182,20 +229,25 @@ function CategoryChip({
 
 function RestaurantCard({
   restaurant,
-  budget,
+  station,
   added,
   onAdd,
 }: {
   restaurant: AreaRestaurant;
-  /** 1인 예산 (공식 회식만) */
-  budget: number | null;
+  /** 기준 역 ("역삼역"). 거리는 이 역에서 잰 값이다 */
+  station: string;
   /** 이미 후보인지. undefined면 책갈피를 안 그린다 */
   added?: boolean;
   onAdd: () => void;
 }) {
   const style = categoryStyle[restaurant.category];
-  const { price, tags = [] } = restaurant;
-  const overBudget = price != null && budget != null && price > budget;
+  // 1인 금액·특징 태그는 API에 없어서 거리만 보여 준다
+  const meta = [
+    restaurant.distanceMeters != null
+      ? `${station} ${formatDistance(restaurant.distanceMeters)}`
+      : station,
+    restaurant.category,
+  ].join(" · ");
 
   return (
     <li className="flex items-start px-6 py-4">
@@ -206,33 +258,12 @@ function RestaurantCard({
       </div>
 
       <div className="ml-3.5 min-w-0 flex-1">
-        <p className="truncate text-caption text-gray-500">
-          {restaurant.nearestStation} {formatDistance(restaurant.distanceMeters)} ·{" "}
-          {restaurant.category}
-        </p>
+        <p className="truncate text-caption text-gray-500">{meta}</p>
         <p className="mt-0.5 truncate text-heading font-bold text-gray-900">{restaurant.name}</p>
-        {price != null && (
-          <p className="mt-[3px] text-label font-medium text-gray-700">
-            1인 {formatWon(price)}
-            {budget != null && (
-              <span className={overBudget ? "text-red" : "text-gray-500"}>
-                {" · "}
-                {overBudget ? "예산 초과" : "예산 안"}
-              </span>
-            )}
+        {restaurant.address && (
+          <p className="mt-[3px] truncate text-label font-medium text-gray-700">
+            {restaurant.address}
           </p>
-        )}
-        {tags.length > 0 && (
-          <div className="mt-[7px] flex flex-wrap gap-[5px]">
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex h-[22px] items-center rounded-xs bg-surface-tag px-[7px] text-small font-medium text-tag"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
         )}
       </div>
 

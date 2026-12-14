@@ -4,13 +4,20 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import {
+  getAreas,
   getDateOptions,
   getRoomDetail,
   getVenueCandidates,
   getVenueTravelTimes,
 } from "@/lib/roomApi";
 
-import { toRoom, withDateOptions, withTravelTimes, withVenueCandidates } from "./roomMapper";
+import {
+  toRoom,
+  withAreas,
+  withDateOptions,
+  withTravelTimes,
+  withVenueCandidates,
+} from "./roomMapper";
 import type { Room } from "./types";
 
 /**
@@ -76,17 +83,20 @@ export function useRoom(id: string) {
   useEffect(() => {
     let ignore = false;
     const roomId = Number(id);
-    // 회식 정보·날짜 후보·장소 후보·이동 시간을 같이 받는다.
-    // 이동 시간은 못 받아도 방은 보여 준다 (시간 칸만 비어 있다)
+    // 회식 정보·날짜 후보·장소 후보·이동 시간·추천 동네를 같이 받는다.
+    // 이동 시간·추천 동네는 못 받아도 방은 보여 준다 (시간 칸이 비고, 추천 칸이 숨는다)
     const load = Number.isInteger(roomId)
       ? Promise.all([
           getRoomDetail(roomId),
           getDateOptions(roomId),
           getVenueCandidates(roomId),
           getVenueTravelTimes(roomId).catch(() => null),
-        ]).then(([detail, dates, venues, travel]) => {
-          const room = withVenueCandidates(withDateOptions(toRoom(detail), dates), venues);
-          return travel ? withTravelTimes(room, travel.candidates) : room;
+          getAreas(roomId).catch(() => null),
+        ]).then(([detail, dates, venues, travel, areas]) => {
+          let room = withVenueCandidates(withDateOptions(toRoom(detail), dates), venues);
+          if (travel) room = withTravelTimes(room, travel.candidates);
+          if (areas) room = withAreas(room, areas);
+          return room;
         })
       : Promise.resolve(null);
 

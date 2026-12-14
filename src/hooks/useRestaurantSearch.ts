@@ -8,7 +8,7 @@ import { FAST_SEARCH_DELAY } from "./useDebouncedValue";
 import { usePagedSearch } from "./usePagedSearch";
 
 /** 서버 가게 → 화면의 장소 후보 */
-const toPlace = (restaurant: Restaurant): Place => ({
+export const restaurantToPlace = (restaurant: Restaurant): Place => ({
   id: `restaurant-${restaurant.restaurantId}`,
   restaurantId: restaurant.restaurantId,
   name: restaurant.name,
@@ -23,7 +23,7 @@ export function useRestaurantSearch(keyword: string, addressKey: string) {
   const fetchPage = useCallback(
     async (query: string, page: number) => {
       const { restaurants, ...rest } = await searchRestaurants(query, addressKey, page);
-      return { ...rest, items: restaurants.map(toPlace) };
+      return { ...rest, items: restaurants.map(restaurantToPlace) };
     },
     [addressKey],
   );

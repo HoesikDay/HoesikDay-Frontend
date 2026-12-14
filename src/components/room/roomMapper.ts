@@ -3,6 +3,7 @@ import type { Duration } from "@/components/create-meeting/types";
 import { toDiet } from "@/lib/profileMapper";
 import { categoryLabels } from "@/lib/restaurantApi";
 import type {
+  AreasResponse,
   DateAnswer,
   DateOptionResponse,
   DateOptionsResponse,
@@ -114,12 +115,12 @@ export function toRoom(detail: RoomDetail): Room {
     // TODO: 가는 길·막차는 카카오맵 연동 뒤에 (지금은 임시 값)
     lastTrain: "00:10",
     members: detail.members.map(toMember),
-    // 날짜 후보는 withDateOptions, 장소 후보는 withVenueCandidates로 따로 채운다. 추천 동네는 #38
+    // 날짜 후보는 withDateOptions, 장소 후보는 withVenueCandidates, 추천 동네는 withAreas로 따로 채운다
     dates: [],
     dateRules: { canManage: false, canVote: false, voterCount: 0 },
     places: [],
     placeRules: { canAdd: false, canVote: false },
-    areas: [],
+    areas: null,
     confirmed,
     confirmedInfo:
       detail.confirmedDate && detail.confirmedPlaceName
@@ -265,5 +266,23 @@ export function withTravelTimes(room: Room, travels: VenueTravelTimeResponse[]):
       const travel = byId.get(place.id);
       return { ...place, ...(travel ? toTravel(travel) : unknownTravel) };
     }),
+  };
+}
+
+/* ── 추천 동네 ── */
+
+/** 추천 동네 응답을 방에 넣는다. 순서는 서버 순서 (귀가 평균 짧은 순) */
+export function withAreas(room: Room, response: AreasResponse): Room {
+  return {
+    ...room,
+    areas: {
+      commuteMemberCount: response.commuteMemberCount,
+      list: response.areas.map((area) => ({
+        stationId: area.stationId,
+        name: area.name,
+        fromOffice: area.fromOfficeMinutes,
+        avgHome: area.averageCommuteMinutes,
+      })),
+    },
   };
 }

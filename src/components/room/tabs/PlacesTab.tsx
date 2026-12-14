@@ -9,10 +9,7 @@ import thumbIcon from "@/assets/images/icons/thumb.png";
 import Tag from "@/components/common/Tag";
 
 import { formatWon, sortPlaces, type PlaceSort } from "../roomLogic";
-import type { PlaceCandidate, Room, Voter } from "../types";
-
-/** 추천 동네는 최대 5곳까지 옆으로 밀어서 본다 */
-const MAX_AREAS = 5;
+import type { AreaRecommendation, Areas, PlaceCandidate, Room, Voter } from "../types";
 
 const sortOptions: { value: PlaceSort; label: string }[] = [
   { value: "votes", label: "투표순" },
@@ -22,6 +19,7 @@ const sortOptions: { value: PlaceSort; label: string }[] = [
 /**
  * 장소 탭 (Figma 06-05, 07-03, 06B-03, 07-06, 07N-02·04).
  * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 추정치 안내.
+ * 추천 동네는 GET /api/rooms/{roomId}/areas (서버가 최대 5곳, 옆으로 밀어서 본다)
  * 후보·투표는 GET /api/rooms/{roomId}/venue-candidates, 시간·택시비는 .../travel-times 값으로 그린다
  * - 추가: 공식 = 방장만 (참석자에게 "장소 후보는 방장이 올려요" 안내), 번개 = 누구나 ("○○님이 추가" 표시)
  * - 삭제: 방장은 전부, 번개는 내가 올린 것만 (서버가 canDelete로 알려 준다)
@@ -39,7 +37,7 @@ export default function PlacesTab({
   onVote: (placeId: string) => void;
   onDelete: (placeId: string) => void;
   /** "이 동네 가게 보기" */
-  onShowArea: (area: string) => void;
+  onShowArea: (area: AreaRecommendation) => void;
 }) {
   const [sort, setSort] = useState<PlaceSort>("votes");
   const places = sortPlaces(room.places, sort);
@@ -47,34 +45,12 @@ export default function PlacesTab({
 
   return (
     <div className="pt-[25px]">
-      <h2 className="px-6 text-title2 text-gray-900">여기서 모이면 공평해요</h2>
-      <ul className="mt-3.5 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {room.areas.slice(0, MAX_AREAS).map((area, index) => (
-          <li key={area.name} className="shrink-0 snap-start">
-            <button
-              type="button"
-              onClick={() => onShowArea(area.name)}
-              className="flex h-[152px] w-[156px] flex-col rounded-xl bg-gray-50 px-3.5 pt-[13px] text-left"
-            >
-              <span className="text-caption font-bold text-primary">추천 {index + 1}</span>
-              <span className="mt-px text-lead font-bold text-gray-900">{area.name}</span>
-              <span className="mt-[7px] flex w-full justify-between text-caption">
-                <span className="text-gray-600">회사에서</span>
-                <span className="font-bold text-gray-800">{area.fromOffice}분</span>
-              </span>
-              <span className="mt-0.5 flex w-full justify-between text-caption">
-                <span className="text-gray-600">귀가 평균</span>
-                <span className="font-bold text-gray-800">{area.avgHome}분</span>
-              </span>
-              <span className="mt-[9px] text-caption font-bold text-primary">
-                이 동네 가게 보기 →
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-6 h-3 bg-gray-100" />
+      {room.areas && (
+        <>
+          <AreaList areas={room.areas} onShowArea={onShowArea} />
+          <div className="mt-6 h-3 bg-gray-100" />
+        </>
+      )}
 
       {/* 공식 회식 참석자: 후보는 방장만 올린다 (Figma 07N-04). 확정된 회식이면 아무도 못 바꾼다 */}
       {!room.placeRules.canAdd && (
@@ -142,6 +118,60 @@ export default function PlacesTab({
         </>
       )}
     </div>
+  );
+}
+
+/** "여기서 모이면 공평해요" 추천 동네 카드들. 추천할 곳이 없으면 이유를 안내한다 */
+function AreaList({
+  areas,
+  onShowArea,
+}: {
+  areas: NonNullable<Areas>;
+  onShowArea: (area: AreaRecommendation) => void;
+}) {
+  return (
+    <>
+      <h2 className="px-6 text-title2 text-gray-900">여기서 모이면 공평해요</h2>
+      {areas.list.length === 0 ? (
+        <p className="mx-6 mt-3.5 rounded-xl bg-gray-50 px-4 py-5 text-center text-caption text-gray-500">
+          {/* 귀가 평균은 지금 참석 중이고 집 정보가 있는 멤버로만 계산한다 */}
+          {areas.commuteMemberCount === 0
+            ? "참석자의 집 정보가 모이면 추천해 드려요"
+            : "모두가 지하철로 가기 편한 동네를 찾지 못했어요"}
+        </p>
+      ) : (
+        <ul className="mt-3.5 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {areas.list.map((area, index) => (
+            <li key={area.stationId} className="shrink-0 snap-start">
+              <button
+                type="button"
+                onClick={() => onShowArea(area)}
+                className="flex h-[152px] w-[156px] flex-col rounded-xl bg-gray-50 px-3.5 pt-[13px] text-left"
+              >
+                <span className="text-caption font-bold text-primary">추천 {index + 1}</span>
+                <span className="mt-px text-lead font-bold text-gray-900">{area.name}</span>
+                {/* 회식에 회사 위치가 없으면 "회사에서" 시간이 없다 */}
+                {area.fromOffice !== null && (
+                  <span className="mt-[7px] flex w-full justify-between text-caption">
+                    <span className="text-gray-600">회사에서</span>
+                    <span className="font-bold text-gray-800">{area.fromOffice}분</span>
+                  </span>
+                )}
+                <span
+                  className={`${area.fromOffice !== null ? "mt-0.5" : "mt-[7px]"} flex w-full justify-between text-caption`}
+                >
+                  <span className="text-gray-600">귀가 평균</span>
+                  <span className="font-bold text-gray-800">{area.avgHome}분</span>
+                </span>
+                <span className="mt-[9px] text-caption font-bold text-primary">
+                  이 동네 가게 보기 →
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
