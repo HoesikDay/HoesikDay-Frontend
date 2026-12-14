@@ -222,13 +222,16 @@ export function getRoomDetail(roomId: number) {
   return api<RoomDetail>(`/api/rooms/${roomId}`);
 }
 
-/**
- * 회식 설정에서 바꿀 항목만 (보내지 않은 항목은 그대로).
- * 회사 주소(officeRoadAddress·officeAddressKey)도 바꿀 수 있지만, 회사는 사람마다 내 정보에서 바꾸기로 해서 보내지 않는다
- */
+/** 회식 설정에서 바꿀 항목만 (보내지 않은 항목은 그대로) */
 export interface UpdateRoomRequest {
   /** 지울 수 없다 (빈 값이면 400) */
   title?: string;
+  /**
+   * 회식 회사. 도로명·주소 키를 함께 보낸다. "회사에서 N분"·추천 동네·가게 검색 순서가 이 회사 기준으로 바뀐다.
+   * 이미 참여한 멤버(방장 포함)의 "이 회식에서 출발하는 회사"는 그대로다
+   */
+  officeRoadAddress?: string;
+  officeAddressKey?: string;
   /** "19:30" */
   startTime?: string;
   duration?: InvitePreview["duration"];

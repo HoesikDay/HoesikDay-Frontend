@@ -2,8 +2,10 @@ import { durationCodes } from "@/components/create-meeting/roomRequest";
 import { format24h } from "@/components/create-meeting/format";
 import type { Duration } from "@/components/create-meeting/types";
 import { updateRoom, type UpdateRoomRequest } from "@/lib/roomApi";
+import type { Address } from "@/types/location";
 
 import { refreshDates } from "../dateActions";
+import { refreshAreas, refreshTravelTimes } from "../placeActions";
 import { applyDetail } from "../roomMapper";
 import { currentRoom, saveRoom } from "../roomStore";
 import type { Room } from "../types";
@@ -11,6 +13,8 @@ import type { Room } from "../types";
 /** 회식 설정에서 바꾸는 값 (화면 모양) */
 export interface RoomSettingsChange {
   name?: string;
+  /** 회식 회사 */
+  office?: Address;
   startMinutes?: number;
   duration?: Duration;
   budget?: number | null;
@@ -21,6 +25,10 @@ export interface RoomSettingsChange {
 function toRequest(change: RoomSettingsChange): UpdateRoomRequest {
   const body: UpdateRoomRequest = {};
   if (change.name !== undefined) body.title = change.name.trim();
+  if (change.office !== undefined) {
+    body.officeRoadAddress = change.office.roadAddress;
+    body.officeAddressKey = change.office.addressKey;
+  }
   if (change.startMinutes !== undefined) body.startTime = format24h(change.startMinutes);
   if (change.duration !== undefined) body.duration = durationCodes[change.duration];
   if (change.budget !== undefined) body.budgetPerPerson = change.budget;
@@ -39,4 +47,8 @@ export async function updateRoomSettings(room: Room, change: RoomSettingsChange)
   saveRoom(applyDetail(currentRoom(room.id) ?? room, detail));
   // 익명을 바꾸면 날짜 투표의 애매해요·안 돼요 이름이 숨거나 보인다
   if (change.anonymous !== undefined) await refreshDates(room.id);
+  // 회식 회사를 바꾸면 장소 후보의 "회사에서" 시간과 추천 동네가 바뀐다
+  if (change.office !== undefined) {
+    await Promise.all([refreshTravelTimes(room.id), refreshAreas(room.id)]);
+  }
 }

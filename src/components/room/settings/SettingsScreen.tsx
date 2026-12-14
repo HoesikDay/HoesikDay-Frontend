@@ -14,7 +14,8 @@ import {
   formatKoreanTime,
 } from "@/components/create-meeting/format";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
-import { requestDeleteRoom } from "@/lib/roomApi";
+import { getInvitePreview, requestDeleteRoom } from "@/lib/roomApi";
+import { addressDetail, type Address } from "@/types/location";
 
 import { formatWon, isHost } from "../roomLogic";
 import { RoomGate, RoomLoading } from "../RoomStatus";
@@ -22,16 +23,60 @@ import { forgetRoom } from "../roomStore";
 import type { Room } from "../types";
 import BudgetSheet from "./sheets/BudgetSheet";
 import DurationSheet from "./sheets/DurationSheet";
+import OfficeAddressSheet from "./sheets/OfficeAddressSheet";
 import RoomNameSheet from "./sheets/RoomNameSheet";
 import { updateRoomSettings, type RoomSettingsChange } from "./settingsActions";
 
-type SheetName = "name" | "time" | "duration" | "budget";
+type SheetName = "name" | "office" | "time" | "duration" | "budget";
+
+/** 회식 회사 (설정 화면에 보여 줄 값) */
+interface RoomOffice {
+  roadAddress: string;
+  /** 예전 데이터면 null */
+  addressKey: string | null;
+  /** 주소 아래 작은 줄 */
+  detail: string;
+}
+
+/**
+ * 회식 회사 불러오기. 회식 상세에는 "내" 출발 회사만 있고 회식 회사가 없어서,
+ * 초대 미리보기(GET /api/rooms/invite/{code})의 방장 회사(= 회식 회사)를 쓴다.
+ * 못 받으면 내 출발 회사를 보여 준다 (보통 같다). 받기 전에는 null
+ */
+function useRoomOffice(room: Room) {
+  const [office, setOffice] = useState<RoomOffice | null>(null);
+  useEffect(() => {
+    let ignore = false;
+    getInvitePreview(room.code).then(
+      (preview) =>
+        !ignore &&
+        setOffice({
+          roadAddress: preview.hostOfficeRoadAddress,
+          addressKey: preview.hostOfficeAddressKey,
+          detail: preview.hostOfficeArea,
+        }),
+      () =>
+        !ignore &&
+        setOffice({
+          roadAddress: room.office.roadAddress,
+          addressKey: room.office.addressKey || null,
+          detail: addressDetail(room.office),
+        }),
+    );
+    return () => {
+      ignore = true;
+    };
+    // 처음 한 번만 받는다. 바꾸면 고른 주소로 바로 바꿔 넣는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.code]);
+  return [office, setOffice] as const;
+}
 
 /**
  * /meetings/[id]/settings — 회식 설정 (Figma 11-01 공식, 11-09 번개). 방장만 들어온다.
  * 줄마다 "변경"을 누르면 시트가 열리고, 바꾸면 바로 서버에 저장된다 (PATCH /api/rooms/{roomId}).
  * 번개 회식은 1인 예산과 "안 돼요" 익명이 없다.
- * 회사 주소는 여기서 바꾸지 않는다: 출발 회사는 사람마다 달라서 각자 내 정보에서 바꾼다
+ * 회사 주소는 회식 회사다: "회사에서 N분"·추천 동네·가게 검색 순서의 기준 (멤버 각자의 출발 회사는 그대로)
  */
 export default function SettingsScreen() {
   const { id } = useParams<{ id: string }>();
@@ -56,6 +101,7 @@ function SettingsView({ room }: { room: Room }) {
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [toast, showToast] = useToast();
+  const [office, setOffice] = useRoomOffice(room);
 
   const isOfficial = room.type === "official";
   const roomHref = `/meetings/${room.id}`;
@@ -68,15 +114,28 @@ function SettingsView({ room }: { room: Room }) {
    */
   const [saving, setSaving] = useState(false);
   const update = async (change: RoomSettingsChange) => {
-    if (saving) return;
+    if (saving) return false;
     setSaving(true);
     try {
       await updateRoomSettings(room, change);
       setSheet(null);
+      return true;
     } catch (error) {
       showToast(errorMessage(error));
+      return false;
     } finally {
       setSaving(false);
+    }
+  };
+
+  /** 회식 회사는 상세 응답에 없어서, 저장되면 고른 주소로 화면 값을 바꾼다 */
+  const updateOffice = async (address: Address) => {
+    if (await update({ office: address })) {
+      setOffice({
+        roadAddress: address.roadAddress,
+        addressKey: address.addressKey,
+        detail: addressDetail(address),
+      });
     }
   };
 
@@ -109,7 +168,14 @@ function SettingsView({ room }: { room: Room }) {
       <PageHeader onBack={goBack} title="회식 설정" />
 
       <section className="px-6 pt-3">
-        <SettingRow label="회식 이름" value={room.name} onChange={() => setSheet("name")} last />
+        <SettingRow label="회식 이름" value={room.name} onChange={() => setSheet("name")} />
+        <SettingRow
+          label="회사 주소"
+          value={office?.roadAddress ?? "불러오는 중"}
+          sub={office?.detail}
+          onChange={() => setSheet("office")}
+          last
+        />
       </section>
       <Divider />
 
@@ -176,6 +242,13 @@ function SettingsView({ room }: { room: Room }) {
           initial={room.name}
           onClose={closeSheet}
           onConfirm={(name) => update({ name })}
+        />
+      )}
+      {sheet === "office" && (
+        <OfficeAddressSheet
+          currentKey={office?.addressKey ?? null}
+          onClose={closeSheet}
+          onSelect={updateOffice}
         />
       )}
       {sheet === "time" && (
