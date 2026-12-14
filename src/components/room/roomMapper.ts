@@ -1,18 +1,31 @@
 import { formatDislikes } from "@/components/profile/format";
 import type { Duration } from "@/components/create-meeting/types";
 import { toDiet } from "@/lib/profileMapper";
+import { categoryLabels } from "@/lib/restaurantApi";
 import type {
   DateAnswer,
   DateOptionResponse,
   DateOptionsResponse,
   InvitePreview,
+  VenueCandidateResponse,
+  VenueCandidatesResponse,
+  VenueTravelTimeResponse,
   RoomDetail,
   RoomMemberResponse,
   VoterResponse,
 } from "@/lib/roomApi";
+import { stationLabel } from "@/types/location";
 import type { HomeLocation, Profile } from "@/types/profile";
 
-import type { AvatarColor, DateCandidate, Room, RoomMember, Vote, Voter } from "./types";
+import type {
+  AvatarColor,
+  DateCandidate,
+  PlaceCandidate,
+  Room,
+  RoomMember,
+  Vote,
+  Voter,
+} from "./types";
 
 /** 회식 상세 응답(서버)을 회식방 화면이 쓰는 모양(Room)으로 바꾼다 */
 
@@ -101,10 +114,11 @@ export function toRoom(detail: RoomDetail): Room {
     // TODO: 가는 길·막차는 카카오맵 연동 뒤에 (지금은 임시 값)
     lastTrain: "00:10",
     members: detail.members.map(toMember),
-    // 날짜 후보는 withDateOptions로 따로 채운다. 장소 후보와 추천 동네는 각 탭 연동 이슈에서
+    // 날짜 후보는 withDateOptions, 장소 후보는 withVenueCandidates로 따로 채운다. 추천 동네는 #38
     dates: [],
     dateRules: { canManage: false, canVote: false, voterCount: 0 },
     places: [],
+    placeRules: { canAdd: false, canVote: false },
     areas: [],
     confirmed,
     confirmedInfo:
@@ -124,6 +138,7 @@ export function applyDetail(room: Room, detail: RoomDetail): Room {
     dates: room.dates,
     dateRules: room.dateRules,
     places: room.places,
+    placeRules: room.placeRules,
     areas: room.areas,
   };
 }
@@ -165,5 +180,90 @@ export function withDateOptions(room: Room, response: DateOptionsResponse): Room
       canVote: response.canVote,
       voterCount: response.voterCount,
     },
+  };
+}
+
+/* ── 장소 후보 ── */
+
+/** 이동 시간을 아직 못 받았거나 못 받는 후보 */
+const unknownTravel = {
+  fromOffice: null,
+  myHome: null,
+  avgHome: null,
+  maxHome: null,
+  lastTrain: null,
+  taxi: null,
+} satisfies Partial<PlaceCandidate>;
+
+function toTravel(travel: VenueTravelTimeResponse) {
+  return {
+    fromOffice: travel.fromOfficeMinutes,
+    myHome: travel.myCommuteMinutes,
+    avgHome: travel.averageCommuteMinutes,
+    maxHome: travel.longestCommuteMinutes,
+    lastTrain: travel.myLastTrain,
+    taxi: travel.myTaxiFare,
+  };
+}
+
+function toPlaceCandidate(
+  candidate: VenueCandidateResponse,
+  before: PlaceCandidate | undefined,
+): PlaceCandidate {
+  const travel = before
+    ? {
+        fromOffice: before.fromOffice,
+        myHome: before.myHome,
+        avgHome: before.avgHome,
+        maxHome: before.maxHome,
+        lastTrain: before.lastTrain,
+        taxi: before.taxi,
+      }
+    : unknownTravel;
+  return {
+    id: String(candidate.candidateId),
+    place: {
+      id: String(candidate.candidateId),
+      name: candidate.name,
+      category: categoryLabels[candidate.category],
+      station: candidate.station ? stationLabel(candidate.station) : null,
+      restaurantId: candidate.restaurantId ?? undefined,
+      address: candidate.roadAddress ?? undefined,
+      stationId: candidate.station?.stationId,
+      mapUrl: candidate.mapUrl ?? undefined,
+    },
+    price: candidate.pricePerPerson,
+    // 이동 시간은 따로 받는다 (withTravelTimes). 그 전에는 예전 값을 그대로 둔다
+    ...travel,
+    voteCount: candidate.voteCount,
+    voters: candidate.voters.map(toVoter),
+    votedByMe: candidate.votedByMe,
+    canDelete: candidate.canDelete,
+    confirmed: candidate.confirmed,
+    addedBy: toVoter(candidate.addedBy),
+  };
+}
+
+/** 장소 후보 목록(조회·추가·삭제·투표 응답)을 방에 넣는다. 순서는 서버 순서(표 많은 순 → 먼저 올린 순) */
+export function withVenueCandidates(room: Room, response: VenueCandidatesResponse): Room {
+  const before = new Map(room.places.map((place) => [place.id, place]));
+  return {
+    ...room,
+    places: response.candidates.map((candidate) =>
+      toPlaceCandidate(candidate, before.get(String(candidate.candidateId))),
+    ),
+    placeRules: { canAdd: response.canAdd, canVote: response.canVote },
+  };
+}
+
+/** 후보별 이동 시간·내 막차·택시비를 방의 장소 후보에 합친다 */
+export function withTravelTimes(room: Room, travels: VenueTravelTimeResponse[]): Room {
+  const byId = new Map(travels.map((travel) => [String(travel.candidateId), travel]));
+  return {
+    ...room,
+    places: room.places.map((place) => {
+      const travel = byId.get(place.id);
+      return { ...place, ...(travel ? toTravel(travel) : unknownTravel) };
+    }),
   };
 }

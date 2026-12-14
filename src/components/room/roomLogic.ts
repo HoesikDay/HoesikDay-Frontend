@@ -4,7 +4,6 @@ import {
   format24h,
   formatDateChip,
 } from "@/components/create-meeting/format";
-import type { Place } from "@/components/create-meeting/types";
 
 import type {
   AvatarColor,
@@ -18,41 +17,6 @@ import type {
 /* ── 역할·권한 ─────────────────────────── */
 
 export const isHost = (room: Room) => room.hostId === room.myId;
-
-/**
- * 날짜·장소 후보를 올릴 수 있는지.
- * 공식 회식은 방장만, 번개는 참여한 사람 누구나 (Figma 07N)
- */
-export const canAddCandidate = (room: Room) => isHost(room) || room.type === "flash";
-
-/** 후보를 지울 수 있는지: 방장은 전부, 번개에서는 내가 올린 것만 */
-export const canDeleteCandidate = (room: Room, addedBy: string) =>
-  isHost(room) || (room.type === "flash" && addedBy === room.myId);
-
-/**
- * 장소 후보 한 개 새로 만들기 (장소 탭 "후보 추가" 시트, 동네 가게 책갈피에서 같이 씀).
- * TODO: POST /api/rooms/{roomId}/venue-candidates 로 바꾸기. 이동 시간·택시비는 서버가 계산
- */
-export function newPlaceCandidate(
-  room: Room,
-  place: Place,
-  price: number | null = null,
-): PlaceCandidate {
-  const index = room.places.length;
-  return {
-    id: `pc-${Date.now()}`,
-    place,
-    price,
-    // 지금은 그럴듯한 숫자
-    fromOffice: 10 + index * 7,
-    myHome: 25 + index * 6,
-    avgHome: 50 + index * 3,
-    maxHome: 85 + index * 5,
-    taxi: 9000 + index * 2500,
-    voters: [],
-    addedBy: room.myId,
-  };
-}
 
 /* ── 초대 링크 ─────────────────────────── */
 
@@ -99,17 +63,20 @@ export function bestDate(room: Room) {
 
 export type PlaceSort = "votes" | "home";
 
-/** 투표순(표 많은 순) / 귀가 편한 순(귀가 평균이 짧은 순) */
+/**
+ * 투표순: 서버 순서 그대로 (표 많은 순 → 먼저 올린 순)
+ * 귀가 편한 순: 귀가 평균이 짧은 순. 계산할 수 없는 후보는 맨 뒤
+ */
 export function sortPlaces(places: PlaceCandidate[], sort: PlaceSort) {
-  return [...places].sort((a, b) =>
-    sort === "votes" ? b.voters.length - a.voters.length : a.avgHome - b.avgHome,
-  );
+  if (sort === "votes") return places;
+  const home = (place: PlaceCandidate) => place.avgHome ?? Infinity;
+  return [...places].sort((a, b) => home(a) - home(b));
 }
 
-/** 표를 가장 많이 받은 장소. 아무도 투표 안 했으면 없음 */
+/** 표를 가장 많이 받은 장소 (같으면 먼저 올린 것). 아무도 투표 안 했으면 없음 */
 export function leadingPlace(room: Room) {
-  const [top] = sortPlaces(room.places, "votes");
-  return top && top.voters.length > 0 ? top : null;
+  const [top] = room.places;
+  return top && top.voteCount > 0 ? top : null;
 }
 
 /* ── 표시 문구 ─────────────────────────── */
@@ -147,13 +114,6 @@ export function summaryLine(room: Room) {
 /** 멤버 이름. 내 이름은 이 기기에 저장된 내 정보로 */
 export const memberName = (room: Room, member: RoomMember, myName: string) =>
   member.id === room.myId ? myName : member.name;
-
-/** "박대리님이 추가" / "내가 추가" (번개) */
-export function addedByLabel(room: Room, addedBy: string) {
-  if (addedBy === room.myId) return "내가 추가";
-  const member = room.members.find((item) => item.id === addedBy);
-  return member ? `${member.name}님이 추가` : "";
-}
 
 export const avatarColorClass: Record<AvatarColor, string> = {
   primary: "bg-primary",

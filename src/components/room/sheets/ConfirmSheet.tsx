@@ -55,7 +55,7 @@ export default function ConfirmSheet({
           <Option
             key={candidate.id}
             label={candidate.place.name}
-            note={`${candidate.voters.length}표`}
+            note={`${candidate.voteCount}표`}
             selected={candidate.id === placeId}
             onSelect={() => setPlaceId(candidate.id)}
           />

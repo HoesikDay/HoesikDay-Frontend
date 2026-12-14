@@ -114,7 +114,8 @@ export function mockRoutes(
 
   const [start, end] =
     direction === "place" ? [officeStation, placeStation] : [placeStation, homeEnd];
-  const best = direction === "place" ? candidate.fromOffice : candidate.myHome;
+  // 서버 이동 시간이 없으면(집·역 정보 없음) 30분으로 잡는다 (임시 경로)
+  const best = (direction === "place" ? candidate.fromOffice : candidate.myHome) ?? 30;
 
   // 걷는 시간을 빼고 남는 탈것 시간 (너무 짧아지지 않게 최소 3분)
   const ride = (total: number, other = 0) => Math.max(3, total - start.walk - end.walk - other);

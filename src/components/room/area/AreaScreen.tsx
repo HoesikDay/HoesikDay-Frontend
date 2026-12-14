@@ -11,10 +11,11 @@ import SearchInput from "@/components/common/SearchInput";
 import Toast, { useToast } from "@/components/common/Toast";
 import { formatDistance } from "@/components/create-meeting/format";
 import { placeCategories, type PlaceCategory } from "@/components/create-meeting/types";
+import { errorMessage } from "@/lib/api";
 
-import { canAddCandidate, formatWon, newPlaceCandidate } from "../roomLogic";
+import { addPlace } from "../placeActions";
+import { formatWon } from "../roomLogic";
 import { RoomGate } from "../RoomStatus";
-import { saveRoom } from "../roomStore";
 import type { Room } from "../types";
 import { categoryStyle, mockAreaRestaurants, type AreaRestaurant } from "./areaRestaurants";
 
@@ -44,7 +45,7 @@ function AreaView({ room }: { room: Room }) {
 
   const station = `${area}역`;
   const info = room.areas.find((item) => item.name === area);
-  const canAdd = canAddCandidate(room);
+  const canAdd = room.placeRules.canAdd;
   const keyword = query.trim();
   const shown = restaurants.filter(
     (restaurant) =>
@@ -58,21 +59,24 @@ function AreaView({ room }: { room: Room }) {
     else router.replace(`/meetings/${room.id}?tab=place`);
   };
 
+  // TODO(#38): 동네 가게 API가 붙으면 restaurantId로 비교한다 (지금은 임시 가게라 이름으로)
   const isAdded = (restaurant: AreaRestaurant) =>
-    room.places.some((candidate) => candidate.place.id === restaurant.id);
+    room.places.some((candidate) => candidate.place.name === restaurant.name);
 
-  const add = (restaurant: AreaRestaurant) => {
+  // 장소 후보로 올린다 (서버 저장). TODO(#38): 임시 가게에는 restaurantId가 없어 지금은 실패한다
+  const add = async (restaurant: AreaRestaurant) => {
     const place = {
       id: restaurant.id,
       name: restaurant.name,
       category: restaurant.category,
       station: restaurant.nearestStation,
     };
-    saveRoom({
-      ...room,
-      places: [...room.places, newPlaceCandidate(room, place, restaurant.price ?? null)],
-    });
-    showToast("후보에 추가했어요");
+    try {
+      await addPlace(room, place);
+      showToast("후보에 추가했어요");
+    } catch (error) {
+      showToast(errorMessage(error));
+    }
   };
 
   return (

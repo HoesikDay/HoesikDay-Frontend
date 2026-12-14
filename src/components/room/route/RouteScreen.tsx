@@ -177,8 +177,14 @@ function RouteList({
       {/* 막차가 끊기는 시간에 끝나면 택시 안내 (Figma 09-06) */}
       {direction === "home" && lastTrain.kind === "missed" && (
         <p className="mx-6 mt-3 rounded-xl bg-red-50 px-3.5 py-3 text-label text-red-text">
-          회식이 막차({room.lastTrain})보다 늦게 끝나요. 택시 타면 약{" "}
-          <b className="font-bold">{formatWon(candidate.taxi)}</b>
+          회식이 막차({room.lastTrain})보다 늦게 끝나요.{" "}
+          {candidate.taxi ? (
+            <>
+              택시 타면 약 <b className="font-bold">{formatWon(candidate.taxi)}</b>
+            </>
+          ) : (
+            "택시를 타야 해요"
+          )}
         </p>
       )}
 

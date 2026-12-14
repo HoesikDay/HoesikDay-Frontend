@@ -3,9 +3,14 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { errorMessage, isRoomNotFound } from "@/lib/api";
-import { getDateOptions, getRoomDetail } from "@/lib/roomApi";
+import {
+  getDateOptions,
+  getRoomDetail,
+  getVenueCandidates,
+  getVenueTravelTimes,
+} from "@/lib/roomApi";
 
-import { toRoom, withDateOptions } from "./roomMapper";
+import { toRoom, withDateOptions, withTravelTimes, withVenueCandidates } from "./roomMapper";
 import type { Room } from "./types";
 
 /**
@@ -71,11 +76,18 @@ export function useRoom(id: string) {
   useEffect(() => {
     let ignore = false;
     const roomId = Number(id);
-    // 회식 정보와 날짜 후보를 같이 받는다
+    // 회식 정보·날짜 후보·장소 후보·이동 시간을 같이 받는다.
+    // 이동 시간은 못 받아도 방은 보여 준다 (시간 칸만 비어 있다)
     const load = Number.isInteger(roomId)
-      ? Promise.all([getRoomDetail(roomId), getDateOptions(roomId)]).then(([detail, dates]) =>
-          withDateOptions(toRoom(detail), dates),
-        )
+      ? Promise.all([
+          getRoomDetail(roomId),
+          getDateOptions(roomId),
+          getVenueCandidates(roomId),
+          getVenueTravelTimes(roomId).catch(() => null),
+        ]).then(([detail, dates, venues, travel]) => {
+          const room = withVenueCandidates(withDateOptions(toRoom(detail), dates), venues);
+          return travel ? withTravelTimes(room, travel.candidates) : room;
+        })
       : Promise.resolve(null);
 
     load.then(

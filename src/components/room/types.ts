@@ -63,22 +63,43 @@ export interface DateRules {
   voterCount: number;
 }
 
-/** 장소 후보 */
+/** 장소 후보와 투표 현황 (GET /api/rooms/{roomId}/venue-candidates 한 줄 + 이동 시간) */
 export interface PlaceCandidate {
   id: string;
   place: Place;
   /** 1인 금액 (원). 모르면 null */
   price: number | null;
-  /** 이동 시간 (분): 회사에서 / 내 귀가 / 귀가 평균 / 최장 */
-  fromOffice: number;
-  myHome: number;
-  avgHome: number;
-  maxHome: number;
-  /** 끝나고 택시 타면 내 집까지 (원) */
-  taxi: number;
-  /** 투표한 멤버 id */
-  voters: string[];
-  addedBy: string;
+  /**
+   * 이동 시간 (분): 회사에서 / 내 귀가 / 귀가 평균 / 최장. 역 사이 지하철 시간만 센 추정치.
+   * 계산할 수 없거나(집·역 정보 없음) 아직 못 받았으면 null
+   */
+  fromOffice: number | null;
+  myHome: number | null;
+  avgHome: number | null;
+  maxHome: number | null;
+  /** 내 막차 출발 시각 "00:10". 모르면 null */
+  lastTrain: string | null;
+  /** 끝나고 택시 타면 내 집까지 (원). 모르면 null */
+  taxi: number | null;
+  /** 표 수 (지금 참석 중인 멤버의 표만) */
+  voteCount: number;
+  /** 투표한 멤버 */
+  voters: Voter[];
+  votedByMe: boolean;
+  /** 내가 지울 수 있는지 (방장은 전부, 번개는 내가 올린 것만, 확정이면 false) */
+  canDelete: boolean;
+  /** 확정된 장소 */
+  confirmed: boolean;
+  /** 올린 멤버 */
+  addedBy: Voter;
+}
+
+/** 장소 탭에서 내가 할 수 있는 것 (서버가 정해 준다) */
+export interface PlaceRules {
+  /** 후보 추가 (공식 = 방장만, 번개 = 전원, 확정이면 false) */
+  canAdd: boolean;
+  /** 투표 (불참이거나 확정이면 false) */
+  canVote: boolean;
 }
 
 /** "여기서 모이면 공평해요" 추천 동네 */
@@ -118,7 +139,9 @@ export interface Room {
   /** 날짜 후보 (날짜 빠른 순) */
   dates: DateCandidate[];
   dateRules: DateRules;
+  /** 장소 후보 (표 많은 순 → 먼저 올린 순) */
   places: PlaceCandidate[];
+  placeRules: PlaceRules;
   areas: AreaRecommendation[];
   /** 확정됐으면 고른 날짜·장소 id */
   confirmed: { dateId: string; placeId: string } | null;

@@ -21,8 +21,14 @@ export interface CreateRoomRequest {
 
 /** 장소 후보: 검색한 가게는 restaurantId만, 직접 입력은 이름·역·종류. 섞어 보내면 400 */
 export type VenueCandidateRequest =
-  | { restaurantId: number }
-  | { name: string; stationId: number; category: RestaurantCategory; mapUrl?: string };
+  | { restaurantId: number; pricePerPerson?: number; mapUrl?: string }
+  | {
+      name: string;
+      stationId: number;
+      category: RestaurantCategory;
+      pricePerPerson?: number;
+      mapUrl?: string;
+    };
 
 /** 회식 만들기. 방장은 내 정보에 저장된 이름·집·술 여부로 참여한다. code는 초대 링크에 쓴다 */
 export function createRoom(body: CreateRoomRequest) {
@@ -37,9 +43,12 @@ export function addDateOption(roomId: number, date: string) {
   });
 }
 
-/** 장소 후보 올리기 */
+/** 장소 후보 올리기. 이미 후보인 가게면 VOTE_409_4, 확정 중이면 VOTE_409_6 */
 export function addVenueCandidate(roomId: number, body: VenueCandidateRequest) {
-  return api<unknown>(`/api/rooms/${roomId}/venue-candidates`, { method: "POST", body });
+  return api<VenueCandidatesResponse>(`/api/rooms/${roomId}/venue-candidates`, {
+    method: "POST",
+    body,
+  });
 }
 
 /** 초대 미리보기의 장소 후보: 이름·종류·역만 (표 수·투표자·올린 사람·금액·지도 링크 없음) */
@@ -318,4 +327,98 @@ export function cancelDateVote(roomId: number, dateOptionId: number) {
 /** 이 날짜에 아직 응답하지 않은 멤버 (방장 먼저 → 참여 순서, 불참 멤버 제외) */
 export function getDateNonVoters(roomId: number, dateOptionId: number) {
   return api<VoterResponse[]>(`/api/rooms/${roomId}/date-options/${dateOptionId}/non-voters`);
+}
+
+/** 장소 후보 하나와 투표 현황 */
+export interface VenueCandidateResponse {
+  candidateId: number;
+  /** 검색으로 고른 가게만. 직접 입력했거나 폐업 처리됐으면 null */
+  restaurantId: number | null;
+  name: string;
+  category: RestaurantCategory;
+  /** 검색으로 고른 가게만 */
+  roadAddress: string | null;
+  /** 가까운 역 ("역" 없는 이름). 없으면 null */
+  station: { stationId: number; name: string } | null;
+  /** 1인 예상 금액 (원). 모르면 null */
+  pricePerPerson: number | null;
+  mapUrl: string | null;
+  /** 후보를 올린 멤버 (나간 멤버도 이름은 있다) */
+  addedBy: VoterResponse;
+  addedAt: string;
+  /** 표 수 (지금 참석 중인 멤버의 표만) */
+  voteCount: number;
+  /** 투표한 멤버 (방장 먼저 → 참여한 순서) */
+  voters: VoterResponse[];
+  votedByMe: boolean;
+  /** 방장은 전부, 번개는 내가 올린 후보만, 확정된 회식이면 false */
+  canDelete: boolean;
+  confirmed: boolean;
+}
+
+/** 장소 후보 목록 응답. 추가·삭제·투표 API도 바뀐 목록 전체를 이 모양으로 돌려준다 */
+export interface VenueCandidatesResponse {
+  roomConfirmed: boolean;
+  /** 장소 후보를 올릴 수 있는지 (공식 = 방장만, 번개 = 전원, 확정이면 false) */
+  canAdd: boolean;
+  /** 투표할 수 있는지 (불참이거나 확정이면 false) */
+  canVote: boolean;
+  /** 투표 인원 = 지금 참석 중인 멤버 수 */
+  voterCount: number;
+  /** 표 많은 순 → 먼저 올린 순 */
+  candidates: VenueCandidateResponse[];
+}
+
+/** 장소 후보와 투표 현황 */
+export function getVenueCandidates(roomId: number) {
+  return api<VenueCandidatesResponse>(`/api/rooms/${roomId}/venue-candidates`);
+}
+
+/** 장소 후보 삭제. 번개에서 남이 올린 후보면 VOTE_403_1 */
+export function deleteVenueCandidate(roomId: number, candidateId: number) {
+  return api<VenueCandidatesResponse>(`/api/rooms/${roomId}/venue-candidates/${candidateId}`, {
+    method: "DELETE",
+  });
+}
+
+/** 장소 투표 (👍). 여러 후보에 투표할 수 있다. 불참 중이면 VOTE_409_3 */
+export function voteVenueCandidate(roomId: number, candidateId: number) {
+  return api<VenueCandidatesResponse>(
+    `/api/rooms/${roomId}/venue-candidates/${candidateId}/votes/me`,
+    { method: "PUT" },
+  );
+}
+
+/** 장소 투표 취소 */
+export function cancelVenueVote(roomId: number, candidateId: number) {
+  return api<VenueCandidatesResponse>(
+    `/api/rooms/${roomId}/venue-candidates/${candidateId}/votes/me`,
+    { method: "DELETE" },
+  );
+}
+
+/** 장소 후보 하나의 이동 시간(분)·내 막차·택시비. 계산할 수 없는 값은 null (역 사이 지하철 시간만 센 추정치) */
+export interface VenueTravelTimeResponse {
+  candidateId: number;
+  /** 회사 → 장소 */
+  fromOfficeMinutes: number | null;
+  /** 장소 → 내 집 */
+  myCommuteMinutes: number | null;
+  /** 참석자 귀가 평균 */
+  averageCommuteMinutes: number | null;
+  /** 참석자 귀가 최장 */
+  longestCommuteMinutes: number | null;
+  /** 평균·최장에 들어간 참석자 수 */
+  commuteMemberCount: number;
+  /** 내 막차 출발 시각 "HH:mm" */
+  myLastTrain: string | null;
+  /** 장소 → 내 집 택시비 (원) */
+  myTaxiFare: number | null;
+}
+
+/** 장소 후보별 이동 시간. 장소 후보 목록과 candidateId로 합친다 */
+export function getVenueTravelTimes(roomId: number) {
+  return api<{ candidates: VenueTravelTimeResponse[] }>(
+    `/api/rooms/${roomId}/venue-candidates/travel-times`,
+  );
 }
