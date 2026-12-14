@@ -58,6 +58,24 @@ export function forgetRoom(id: string) {
   notify();
 }
 
+/**
+ * 회식방 하나를 통째로 받는다: 회식 정보·날짜 후보·장소 후보·이동 시간·추천 동네.
+ * 이동 시간·추천 동네는 못 받아도 방은 돌려준다 (시간 칸이 비고, 추천 칸이 숨는다)
+ */
+export async function fetchRoom(roomId: number): Promise<Room> {
+  const [detail, dates, venues, travel, areas] = await Promise.all([
+    getRoomDetail(roomId),
+    getDateOptions(roomId),
+    getVenueCandidates(roomId),
+    getVenueTravelTimes(roomId).catch(() => null),
+    getAreas(roomId).catch(() => null),
+  ]);
+  let room = withVenueCandidates(withDateOptions(toRoom(detail), dates), venues);
+  if (travel) room = withTravelTimes(room, travel.candidates);
+  if (areas) room = withAreas(room, areas);
+  return room;
+}
+
 export type RoomLoadState =
   | { status: "loading" }
   | { status: "notFound" }
@@ -83,22 +101,7 @@ export function useRoom(id: string) {
   useEffect(() => {
     let ignore = false;
     const roomId = Number(id);
-    // 회식 정보·날짜 후보·장소 후보·이동 시간·추천 동네를 같이 받는다.
-    // 이동 시간·추천 동네는 못 받아도 방은 보여 준다 (시간 칸이 비고, 추천 칸이 숨는다)
-    const load = Number.isInteger(roomId)
-      ? Promise.all([
-          getRoomDetail(roomId),
-          getDateOptions(roomId),
-          getVenueCandidates(roomId),
-          getVenueTravelTimes(roomId).catch(() => null),
-          getAreas(roomId).catch(() => null),
-        ]).then(([detail, dates, venues, travel, areas]) => {
-          let room = withVenueCandidates(withDateOptions(toRoom(detail), dates), venues);
-          if (travel) room = withTravelTimes(room, travel.candidates);
-          if (areas) room = withAreas(room, areas);
-          return room;
-        })
-      : Promise.resolve(null);
+    const load = Number.isInteger(roomId) ? fetchRoom(roomId) : Promise.resolve(null);
 
     load.then(
       (room) => {

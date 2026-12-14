@@ -10,6 +10,7 @@ import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 
 import { useRoom } from "./roomStore";
+import { useRoomEvents } from "./roomSync";
 import type { Room } from "./types";
 
 /** 회식방 여는 중 (Figma 12-02B) */
@@ -72,6 +73,8 @@ export function RoomGate({
   children: (room: Room) => ReactNode;
 }) {
   const [state, retry] = useRoom(roomId);
+  // 방을 보는 동안 다른 멤버가 바꾼 것을 실시간으로 받는다 (참여 중인 방일 때만)
+  useRoomEvents(roomId, state.status === "ready");
   if (state.status === "notFound") return <RoomNotFound />;
   if (state.status === "error") return <RoomLoadError message={state.message} onRetry={retry} />;
   if (state.status === "loading") return <RoomLoading />;
