@@ -15,23 +15,23 @@ import {
 } from "@/components/create-meeting/format";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import { requestDeleteRoom } from "@/lib/roomApi";
-import { addressDetail } from "@/types/location";
 
 import { formatWon, isHost } from "../roomLogic";
 import { RoomGate, RoomLoading } from "../RoomStatus";
-import { forgetRoom, saveRoom } from "../roomStore";
+import { forgetRoom } from "../roomStore";
 import type { Room } from "../types";
 import BudgetSheet from "./sheets/BudgetSheet";
 import DurationSheet from "./sheets/DurationSheet";
-import OfficeAddressSheet from "./sheets/OfficeAddressSheet";
 import RoomNameSheet from "./sheets/RoomNameSheet";
+import { updateRoomSettings, type RoomSettingsChange } from "./settingsActions";
 
-type SheetName = "name" | "office" | "time" | "duration" | "budget";
+type SheetName = "name" | "time" | "duration" | "budget";
 
 /**
  * /meetings/[id]/settings — 회식 설정 (Figma 11-01 공식, 11-09 번개). 방장만 들어온다.
- * 줄마다 "변경"을 누르면 시트가 열리고, 바꾸면 바로 저장된다.
- * 번개 회식은 1인 예산과 "안 돼요" 익명이 없다
+ * 줄마다 "변경"을 누르면 시트가 열리고, 바꾸면 바로 서버에 저장된다 (PATCH /api/rooms/{roomId}).
+ * 번개 회식은 1인 예산과 "안 돼요" 익명이 없다.
+ * 회사 주소는 여기서 바꾸지 않는다: 출발 회사는 사람마다 달라서 각자 내 정보에서 바꾼다
  */
 export default function SettingsScreen() {
   const { id } = useParams<{ id: string }>();
@@ -62,10 +62,22 @@ function SettingsView({ room }: { room: Room }) {
   const durationLabel = durationOptions.find((option) => option.value === room.duration)!.label;
   const endsAt = `${endTimeLabel(room.startMinutes, room.duration)}에 끝나요 · 막차 계산에 써요`;
 
-  /** 바꾸고 시트를 닫는다. 회식방 화면에도 바로 반영된다 (TODO: 5-6에서 PATCH /api/rooms/{id}, 지금은 새로고침하면 사라진다) */
-  const update = (patch: Partial<Room>) => {
-    saveRoom({ ...room, ...patch });
-    setSheet(null);
+  /**
+   * 서버에 저장하고 시트를 닫는다. 회식방 화면에도 바로 반영된다.
+   * 저장하는 동안 다른 변경은 막고, 실패하면 서버 문구를 토스트로 보여 주고 시트는 열어 둔다
+   */
+  const [saving, setSaving] = useState(false);
+  const update = async (change: RoomSettingsChange) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await updateRoomSettings(room, change);
+      setSheet(null);
+    } catch (error) {
+      showToast(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const goBack = () => {
@@ -97,14 +109,7 @@ function SettingsView({ room }: { room: Room }) {
       <PageHeader onBack={goBack} title="회식 설정" />
 
       <section className="px-6 pt-3">
-        <SettingRow label="회식 이름" value={room.name} onChange={() => setSheet("name")} />
-        <SettingRow
-          label="회사 주소"
-          value={room.office.roadAddress}
-          sub={addressDetail(room.office)}
-          onChange={() => setSheet("office")}
-          last
-        />
+        <SettingRow label="회식 이름" value={room.name} onChange={() => setSheet("name")} last />
       </section>
       <Divider />
 
@@ -171,13 +176,6 @@ function SettingsView({ room }: { room: Room }) {
           initial={room.name}
           onClose={closeSheet}
           onConfirm={(name) => update({ name })}
-        />
-      )}
-      {sheet === "office" && (
-        <OfficeAddressSheet
-          initial={room.office}
-          onClose={closeSheet}
-          onSelect={(office) => update({ office })}
         />
       )}
       {sheet === "time" && (
