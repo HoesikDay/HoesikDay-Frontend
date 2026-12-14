@@ -247,6 +247,23 @@ export function setMemberRequired(roomId: number, memberId: number, required: bo
   });
 }
 
+/**
+ * 회식 확정 (방장). 날짜 후보·장소 후보를 함께 보낸다. 이미 확정돼 있으면 새 값으로 바꾼다.
+ * 바뀐 회식 상세를 돌려주고, 멤버에게 알림이 간다.
+ * 지난 날짜면 ROOM_400_2, 방장이 아니면 ROOM_403_2, 없는 후보면 VOTE_404_1·VOTE_404_2
+ */
+export function confirmRoom(roomId: number, dateOptionId: number, venueCandidateId: number) {
+  return api<RoomDetail>(`/api/rooms/${roomId}/confirmation`, {
+    method: "PUT",
+    body: { dateOptionId, venueCandidateId },
+  });
+}
+
+/** 확정 취소 (방장). 투표·후보 변경이 다시 열리고, 그동안의 투표는 남는다. 바뀐 회식 상세를 돌려준다 */
+export function cancelConfirmation(roomId: number) {
+  return api<RoomDetail>(`/api/rooms/${roomId}/confirmation`, { method: "DELETE" });
+}
+
 /** 투표한 멤버 */
 export interface VoterResponse {
   memberId: number;
