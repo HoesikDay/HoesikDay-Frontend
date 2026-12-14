@@ -74,18 +74,20 @@ export default function ConfirmTab({
   const { place } = confirmedPlace;
   // 회사 → 식당: 가는 길 화면의 최적 경로 (시작 5분 전 도착)
   const [toPlace] = mockRoutes(room, confirmedPlace, "place", home);
-  // 식당 → 집: 끝나는 시각부터 막차까지 여유. 끊기면 택시
-  const lastTrain = lastTrainStatus(room);
+  // 식당 → 집: 끝나는 시각부터 내 막차(이 장소 → 내 집)까지 여유. 끊기면 택시
+  const lastTrain = lastTrainStatus(room, confirmedPlace.lastTrain);
   const homeSub = !home
     ? "집 주소를 알려주시면 막차를 알려드려요"
-    : lastTrain.kind === "missed"
-      ? `막차 끊김 · ${confirmedPlace.taxi ? `택시 약 ${formatWon(confirmedPlace.taxi)}` : "택시를 타야 해요"}`
-      : `막차 ${room.lastTrain} · 여유 ${formatSpan(lastTrain.spare)}`;
+    : !lastTrain
+      ? "막차 시간을 알 수 없어요"
+      : lastTrain.kind === "missed"
+        ? `막차 끊김 · ${confirmedPlace.taxi ? `택시 약 ${formatWon(confirmedPlace.taxi)}` : "택시를 타야 해요"}`
+        : `막차 ${confirmedPlace.lastTrain} · 여유 ${formatSpan(lastTrain.spare)}`;
   // 막차가 끊기면 택시 시간 (지하철보다 조금 빠르게 잡은 추정치)
   const homeMinutes =
     !home || confirmedPlace.myHome === null
       ? null
-      : lastTrain.kind === "missed"
+      : lastTrain?.kind === "missed"
         ? Math.round(confirmedPlace.myHome * 0.9)
         : confirmedPlace.myHome;
 
@@ -128,7 +130,7 @@ export default function ConfirmTab({
           icon={houseIcon}
           title="식당 → 집"
           sub={homeSub}
-          subClass={home ? lastTrainColor[lastTrain.kind] : "text-gray-500"}
+          subClass={home && lastTrain ? lastTrainColor[lastTrain.kind] : "text-gray-500"}
           minutes={homeMinutes}
           onClick={() => onShowRoute("home")}
         />

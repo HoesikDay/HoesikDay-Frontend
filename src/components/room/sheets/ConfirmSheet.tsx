@@ -12,7 +12,8 @@ import type { Room } from "../types";
 
 /**
  * 확정하기 시트 (Figma 06-08, 06B-05).
- * 날짜 하나, 장소 하나를 골라 "확정하고 알리기". 처음에는 1위가 골라져 있다
+ * 날짜 하나, 장소 하나를 골라 "확정하고 알리기".
+ * 처음 선택: 이미 확정된 값이 있으면 그것, 없으면 1위
  */
 export default function ConfirmSheet({
   room,
@@ -25,8 +26,12 @@ export default function ConfirmSheet({
 }) {
   const dates = sortedDates(room);
   const places = sortPlaces(room.places, "votes");
-  const [dateId, setDateId] = useState(() => (bestDate(room) ?? dates[0])?.id ?? null);
-  const [placeId, setPlaceId] = useState(() => (leadingPlace(room) ?? places[0])?.id ?? null);
+  const [dateId, setDateId] = useState(
+    () => room.confirmed?.dateId ?? (bestDate(room) ?? dates[0])?.id ?? null,
+  );
+  const [placeId, setPlaceId] = useState(
+    () => room.confirmed?.placeId ?? (leadingPlace(room) ?? places[0])?.id ?? null,
+  );
 
   return (
     <BottomSheet onClose={onClose} label="확정하기">
