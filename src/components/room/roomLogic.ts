@@ -143,12 +143,13 @@ export const LAST_TRAIN_SOON_MINUTES = 30;
 
 /**
  * 끝나는 시각 기준 막차 상태 (Figma 09-01 여유 / 09-04 임박 / 09-05 끊김).
+ * lastTrain: 장소 후보의 내 막차 "HH:mm" (travel-times의 myLastTrain). 모르면 null을 돌려준다.
  * 막차는 밤~새벽이라 정오 전 시각("00:10")이면 다음 날로 본다
  */
-export function lastTrainStatus(room: Room) {
-  const [hour, minute] = room.lastTrain.split(":").map(Number);
-  const lastTrain = hour * 60 + minute + (hour < 12 ? 24 * 60 : 0);
-  const spare = lastTrain - endMinutes(room);
+export function lastTrainStatus(room: Room, lastTrain: string | null) {
+  if (!lastTrain) return null;
+  const [hour, minute] = lastTrain.split(":").map(Number);
+  const spare = hour * 60 + minute + (hour < 12 ? 24 * 60 : 0) - endMinutes(room);
   const kind: "ok" | "soon" | "missed" =
     spare < 0 ? "missed" : spare <= LAST_TRAIN_SOON_MINUTES ? "soon" : "ok";
   return { kind, spare };

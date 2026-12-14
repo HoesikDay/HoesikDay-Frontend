@@ -50,7 +50,7 @@ export default function RouteScreen() {
     <RoomGate key={id} roomId={id}>
       {(room) => {
         const candidate = room.places.find((place) => place.id === room.confirmed?.placeId);
-        // 아직 확정 전이면 가는 길이 없다 (TODO: 장소 후보 연동 전에는 확정된 장소를 몰라서 항상 여기로 온다)
+        // 아직 확정 전이면 가는 길이 없다
         if (!candidate) return <NotConfirmed roomId={room.id} />;
         return <RouteView room={room} candidate={candidate} />;
       }}
@@ -155,7 +155,7 @@ function RouteList({
   const [openId, setOpenId] = useState(routes[0]?.id);
 
   const ends = routeEnds(room, candidate, direction, home);
-  const lastTrain = lastTrainStatus(room);
+  const lastTrain = lastTrainStatus(room, candidate.lastTrain);
   const shown = mode === "all" ? routes : routes.filter((route) => route.mode === mode);
   const mapUrl = kakaoMapUrl(ends.from.query, ends.to.query);
 
@@ -175,9 +175,9 @@ function RouteList({
       </div>
 
       {/* 막차가 끊기는 시간에 끝나면 택시 안내 (Figma 09-06) */}
-      {direction === "home" && lastTrain.kind === "missed" && (
+      {direction === "home" && lastTrain?.kind === "missed" && (
         <p className="mx-6 mt-3 rounded-xl bg-red-50 px-3.5 py-3 text-label text-red-text">
-          회식이 막차({room.lastTrain})보다 늦게 끝나요.{" "}
+          회식이 막차({candidate.lastTrain})보다 늦게 끝나요.{" "}
           {candidate.taxi ? (
             <>
               택시 타면 약 <b className="font-bold">{formatWon(candidate.taxi)}</b>
@@ -225,7 +225,7 @@ function RouteList({
               route={route}
               badge={badgeOf(route)}
               expanded={route.id === openId}
-              lastTrain={direction === "home" && route.mode !== "bus" ? room.lastTrain : null}
+              lastTrain={direction === "home" && route.mode !== "bus" ? candidate.lastTrain : null}
               detailUrl={mapUrl}
               onExpand={() => setOpenId(route.id)}
             />

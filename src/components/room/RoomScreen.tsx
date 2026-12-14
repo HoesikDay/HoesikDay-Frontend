@@ -20,11 +20,12 @@ import type { Profile } from "@/types/profile";
 
 import RoomHeader from "./RoomHeader";
 import { formatDateLong, inviteUrlOf, isHost, roomTabs, tabsOf } from "./roomLogic";
+import { cancelConfirm, confirm } from "./confirmActions";
 import { addDate, deleteDate, voteDate } from "./dateActions";
 import { toggleRequired, updateMyHomeOrDiet, updateMyRoomInfo } from "./memberActions";
 import { addPlace, deletePlace, votePlace } from "./placeActions";
 import { RoomGate } from "./RoomStatus";
-import { forgetRoom, saveRoom } from "./roomStore";
+import { forgetRoom } from "./roomStore";
 import RoomTabs from "./RoomTabs";
 import ConfirmSheet from "./sheets/ConfirmSheet";
 import DateWheelSheet from "./sheets/DateWheelSheet";
@@ -82,9 +83,6 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   const host = isHost(room);
   const myName = profile.name || "나";
   const inviteUrl = inviteUrlOf(room);
-
-  /** 방 바꾸기. 바꾸면 이 화면이 다시 그려진다 (TODO: 투표·추가·확정 API로 바꾸기, 지금은 새로고침하면 사라진다) */
-  const update = (change: (current: Room) => Room) => saveRoom(change(room));
 
   /**
    * 멤버 탭에서 바꾸기 (서버 저장). 저장하는 동안 다른 변경은 막고,
@@ -165,6 +163,18 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   /** 저장되면 시트를 닫고, 실패하면 열어 둔 채 알려 준다 (이미 후보인 가게 등) */
   const onAddPlace = async (place: Place) => {
     if (await save(() => addPlace(room, place))) setSheet(null);
+  };
+
+  /* ── 확정 (방장, 서버 저장) ── */
+  /** 저장되면 시트를 닫고 알린다. 실패하면 열어 둔 채 알려 준다 (지난 날짜 등) */
+  const onConfirm = async (dateId: string, placeId: string) => {
+    if (await save(() => confirm(room, dateId, placeId))) {
+      setSheet(null);
+      showToast("확정했어요! 멤버들에게 알렸어요");
+    }
+  };
+  const onCancelConfirm = async () => {
+    if (await save(() => cancelConfirm(room))) showToast("확정을 취소했어요");
   };
 
   /* ── 하단 버튼 (탭·역할마다 다름) ── */
@@ -280,9 +290,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
       {tab === "confirm" && (
         <ConfirmTab
           room={room}
-          onCancelConfirm={() =>
-            update((current) => ({ ...current, confirmed: null, confirmedInfo: null }))
-          }
+          onCancelConfirm={onCancelConfirm}
           home={profile.home}
           onShowRoute={showRoute}
         />
@@ -320,24 +328,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
         />
       )}
       {sheet === "confirm" && (
-        <ConfirmSheet
-          room={room}
-          onClose={closeSheet}
-          onConfirm={(dateId, placeId) => {
-            update((current) => {
-              const date = current.dates.find((item) => item.id === dateId);
-              const place = current.places.find((item) => item.id === placeId);
-              return {
-                ...current,
-                confirmed: { dateId, placeId },
-                confirmedInfo:
-                  date && place ? { date: date.date, placeName: place.place.name } : null,
-              };
-            });
-            setSheet(null);
-            showToast("확정했어요! 멤버들에게 알렸어요");
-          }}
-        />
+        <ConfirmSheet room={room} onClose={closeSheet} onConfirm={onConfirm} />
       )}
       {confirmingLeave && <LeaveMeetingDialog onCancel={cancelLeave} onConfirm={leave} />}
     </main>

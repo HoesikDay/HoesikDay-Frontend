@@ -2,6 +2,7 @@ import {
   addDateOption,
   cancelDateVote,
   deleteDateOption,
+  getDateOptions,
   voteDateOption,
   type DateOptionsResponse,
 } from "@/lib/roomApi";
@@ -18,6 +19,20 @@ import type { Room, Vote } from "./types";
 function apply(room: Room, response: DateOptionsResponse) {
   // 기다리는 동안 방이 바뀌었을 수 있으니 지금 방에 넣는다
   saveRoom(withDateOptions(currentRoom(room.id) ?? room, response));
+}
+
+/**
+ * 날짜 후보를 다시 받아 방에 넣는다 (필수 멤버·참석·확정이 바뀌면 표시와 버튼이 바뀐다).
+ * 방금 저장한 값은 이미 반영돼 있으니, 여기서 실패해도 에러를 던지지 않는다 (다음에 들어올 때 맞춰진다)
+ */
+export async function refreshDates(roomId: string) {
+  try {
+    const dates = await getDateOptions(Number(roomId));
+    const current = currentRoom(roomId);
+    if (current) saveRoom(withDateOptions(current, dates));
+  } catch {
+    // 무시
+  }
 }
 
 /** 날짜 후보 추가. date는 "2026-12-18" */

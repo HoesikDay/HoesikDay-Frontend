@@ -145,7 +145,6 @@ export interface Room {
   /** "안 돼요" 익명 (공식 회식만, 회식 설정 토글). 없으면 꺼짐 */
   anonymous?: boolean;
   /** 내 막차 출발 시각 (가는 길 요약에 씀). 예) "00:10" */
-  lastTrain: string;
   members: RoomMember[];
   /** 날짜 후보 (날짜 빠른 순) */
   dates: DateCandidate[];

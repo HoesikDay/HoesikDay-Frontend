@@ -1,7 +1,6 @@
 import { saveProfile } from "@/components/profile/profileStorage";
 import { toMyInfoChanges, toProfile } from "@/lib/profileMapper";
 import {
-  getDateOptions,
   getRoomDetail,
   setMemberRequired,
   updateMyRoomMember,
@@ -10,9 +9,10 @@ import {
 import { updateMyInfo } from "@/lib/userApi";
 import type { Profile } from "@/types/profile";
 
+import { refreshDates } from "./dateActions";
 import { refreshAreas, refreshPlaces, refreshTravelTimes } from "./placeActions";
-import { applyDetail, withDateOptions } from "./roomMapper";
-import { currentRoom, saveRoom } from "./roomStore";
+import { applyDetail } from "./roomMapper";
+import { saveRoom } from "./roomStore";
 import type { Room } from "./types";
 
 /**
@@ -28,7 +28,7 @@ export async function toggleRequired(room: Room, memberId: string) {
   const detail = await setMemberRequired(roomId, Number(memberId), !member.required);
   saveRoom(applyDetail(room, detail));
   // 필수 멤버가 바뀌면 날짜 후보의 "필수 멤버가 안 돼요" 표시도 바뀐다
-  await refreshDates(roomId);
+  await refreshDates(room.id);
 }
 
 /** 이 회식의 참석·술 여부 (이 회식에만 저장) */
@@ -38,24 +38,10 @@ export async function updateMyRoomInfo(room: Room, body: UpdateMyRoomMemberReque
   saveRoom(applyDetail(room, detail));
   // 참석을 바꾸면 투표 인원·내가 투표할 수 있는지·표 수·귀가 평균이 바뀐다
   if (body.attending !== undefined) {
-    await Promise.all([refreshDates(roomId), refreshPlaces(room.id), refreshAreas(room.id)]);
+    await Promise.all([refreshDates(room.id), refreshPlaces(room.id), refreshAreas(room.id)]);
   } else if (body.officeAddressKey !== undefined) {
     // 회사를 바꾸면 "회사에서" 시간과 추천 동네가 바뀐다
     await Promise.all([refreshTravelTimes(room.id), refreshAreas(room.id)]);
-  }
-}
-
-/**
- * 날짜 후보를 다시 받아 방에 넣는다. 방금 저장한 값은 이미 반영돼 있으니,
- * 여기서 실패해도 에러를 던지지 않는다 (다음에 들어올 때 맞춰진다)
- */
-async function refreshDates(roomId: number) {
-  try {
-    const dates = await getDateOptions(roomId);
-    const current = currentRoom(String(roomId));
-    if (current) saveRoom(withDateOptions(current, dates));
-  } catch {
-    // 무시
   }
 }
 
