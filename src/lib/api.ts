@@ -6,7 +6,7 @@ import { clearToken, getToken } from "./token";
  * - 실패 응답 `{ code, message }` → ApiError로 던진다. 분기는 code로, message는 그대로 보여 줘도 된다
  * - 실시간 갱신(SSE)은 이 함수를 쓰지 않는다
  */
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+export const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
 /** 서버에 닿지 못했거나 응답을 읽지 못했을 때 보여 줄 문구 */
 const FALLBACK_MESSAGE = "잠시 후 다시 시도해 주세요.";
