@@ -102,12 +102,23 @@ export interface PlaceRules {
   canVote: boolean;
 }
 
-/** "여기서 모이면 공평해요" 추천 동네 */
+/** "여기서 모이면 공평해요" 추천 동네 (GET /api/rooms/{roomId}/areas). 시간은 분 */
 export interface AreaRecommendation {
+  stationId: number;
+  /** "역"이 붙지 않은 역 이름. 예) 역삼 */
   name: string;
-  fromOffice: number;
+  /** 회사에서. 회식에 회사 좌표가 없으면 null */
+  fromOffice: number | null;
+  /** 참석자 귀가 평균 */
   avgHome: number;
 }
+
+/**
+ * 추천 동네 목록
+ * - commuteMemberCount: 귀가 평균에 들어간 인원. 0이면 집 정보가 있는 참석자가 없어 추천을 못 한다
+ * - null: 아직 못 받았다 (못 받으면 장소 탭에서 추천 칸을 숨긴다)
+ */
+export type Areas = { list: AreaRecommendation[]; commuteMemberCount: number } | null;
 
 /** 회식방 한 개 (GET /api/rooms/{roomId} 응답을 화면 모양으로 바꾼 것, roomMapper) */
 export interface Room {
@@ -142,7 +153,7 @@ export interface Room {
   /** 장소 후보 (표 많은 순 → 먼저 올린 순) */
   places: PlaceCandidate[];
   placeRules: PlaceRules;
-  areas: AreaRecommendation[];
+  areas: Areas;
   /** 확정됐으면 고른 날짜·장소 id */
   confirmed: { dateId: string; placeId: string } | null;
   /** 확정된 날짜("2026-12-18")와 장소 이름. 윗부분 확정 띠에 쓴다 (날짜·장소 후보를 몰라도 보여 줄 수 있게) */

@@ -4,13 +4,14 @@ import {
   addVenueCandidate,
   cancelVenueVote,
   deleteVenueCandidate,
+  getAreas,
   getVenueCandidates,
   getVenueTravelTimes,
   voteVenueCandidate,
   type VenueCandidatesResponse,
 } from "@/lib/roomApi";
 
-import { withTravelTimes, withVenueCandidates } from "./roomMapper";
+import { withAreas, withTravelTimes, withVenueCandidates } from "./roomMapper";
 import { currentRoom, saveRoom } from "./roomStore";
 import type { Room } from "./types";
 
@@ -33,6 +34,20 @@ export async function refreshTravelTimes(roomId: string) {
     const { candidates } = await getVenueTravelTimes(Number(roomId));
     const room = currentRoom(roomId);
     if (room) saveRoom(withTravelTimes(room, candidates));
+  } catch {
+    // 무시
+  }
+}
+
+/**
+ * 추천 동네를 다시 받는다. 참석자·집·회사가 바뀌면 달라진다.
+ * 못 받아도 에러를 던지지 않는다 (지금 보이는 추천을 그대로 둔다)
+ */
+export async function refreshAreas(roomId: string) {
+  try {
+    const response = await getAreas(Number(roomId));
+    const room = currentRoom(roomId);
+    if (room) saveRoom(withAreas(room, response));
   } catch {
     // 무시
   }

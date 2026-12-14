@@ -33,7 +33,7 @@ import DatesTab from "./tabs/DatesTab";
 import MembersTab from "./tabs/MembersTab";
 import PlacesTab from "./tabs/PlacesTab";
 import type { RouteDirection } from "./route/routes";
-import type { Room, RoomTab, Vote } from "./types";
+import type { AreaRecommendation, Room, RoomTab, Vote } from "./types";
 
 type SheetName = "home" | "diet" | "date" | "place" | "confirm";
 
@@ -120,8 +120,11 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   };
 
   const showRoute = (to: RouteDirection) => router.push(`/meetings/${room.id}/route?to=${to}`);
-  const showArea = (area: string) =>
-    router.push(`/meetings/${room.id}/area?name=${encodeURIComponent(area)}`);
+  // 역 이름도 같이 넘겨서 동네 가게 화면이 응답을 기다리지 않고 제목을 그린다
+  const showArea = (area: AreaRecommendation) =>
+    router.push(
+      `/meetings/${room.id}/area?station=${area.stationId}&name=${encodeURIComponent(area.name)}`,
+    );
   const closeSheet = useCallback(() => setSheet(null), []);
 
   const copy = (text: string, done: string) => {

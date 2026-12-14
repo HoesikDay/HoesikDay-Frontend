@@ -15,7 +15,7 @@ const durationCodes: Record<Duration, CreateRoomRequest["duration"]> = {
 };
 
 /** 화면 이름 → 음식 종류 코드. 예) 고기/구이 → MEAT */
-const toCategoryCode = (label: PlaceCategory) =>
+export const toCategoryCode = (label: PlaceCategory) =>
   (Object.keys(categoryLabels) as RestaurantCategory[]).find(
     (code) => categoryLabels[code] === label,
   )!;
