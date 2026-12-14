@@ -1,7 +1,7 @@
 import type { Station } from "@/types/location";
 
 import { api } from "./api";
-import type { RestaurantCategory } from "./restaurantApi";
+import type { Restaurant, RestaurantCategory } from "./restaurantApi";
 import type { DietCode } from "./userApi";
 
 /** 회식 API */
@@ -420,5 +420,74 @@ export interface VenueTravelTimeResponse {
 export function getVenueTravelTimes(roomId: number) {
   return api<{ candidates: VenueTravelTimeResponse[] }>(
     `/api/rooms/${roomId}/venue-candidates/travel-times`,
+  );
+}
+
+/* ── 추천 동네 ── */
+
+/** 추천 동네 한 곳 (지하철역 묶음). 시간은 역 사이 지하철 시간만 센 추정치 (분) */
+export interface AreaResponse {
+  /** 대표 역 ID. 동네 가게 목록에 쓴다 */
+  stationId: number;
+  /** "역"이 붙지 않은 역 이름 */
+  name: string;
+  /** 회사 가까운 역 → 이 역. 회식에 회사 좌표가 없으면 null */
+  fromOfficeMinutes: number | null;
+  /** 이 역 → 참석자 집 역 평균 */
+  averageCommuteMinutes: number;
+  /** 이 역 → 참석자 집 역 최장 */
+  longestCommuteMinutes: number;
+}
+
+export interface AreasResponse {
+  /** 귀가 평균에 들어간 인원 (참석 중 + 집 정보 있음). 0이면 areas가 비어 있다 */
+  commuteMemberCount: number;
+  /** 귀가 평균 짧은 순 → 최장 짧은 순, 최대 5곳 */
+  areas: AreaResponse[];
+}
+
+/** 참석자가 집에 가기 편한 동네 (참여 중인 회식만) */
+export function getAreas(roomId: number) {
+  return api<AreasResponse>(`/api/rooms/${roomId}/areas`);
+}
+
+/** 동네 가게 한 곳. distanceMeters는 기준 역에서의 직선 거리 */
+export interface AreaRestaurantResponse extends Restaurant {
+  /** 이미 이 회식의 장소 후보인지 (다시 올리면 409) */
+  added: boolean;
+}
+
+export interface AreaRestaurantsResponse {
+  /** 기준 역 (요청한 역 묶음의 대표 역) */
+  station: { stationId: number; name: string };
+  page: number;
+  hasNext: boolean;
+  /** 내가 장소 후보를 올릴 수 있는지 (공식 = 방장만, 번개 = 전원, 확정 중이면 false) */
+  canAdd: boolean;
+  restaurants: AreaRestaurantResponse[];
+}
+
+/**
+ * 역에서 1km 안 가게를 역에서 가까운 순으로 20건씩 (참여 중인 회식만).
+ * query: 가게 이름 검색, category: 음식 종류. 둘 다 없으면 전체. 없는 역이면 404 TRANSIT_404_1
+ */
+export function getAreaRestaurants(
+  roomId: number,
+  stationId: number,
+  {
+    query = "",
+    category = null,
+    page = 1,
+  }: {
+    query?: string;
+    category?: RestaurantCategory | null;
+    page?: number;
+  } = {},
+) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (query) params.set("query", query);
+  if (category) params.set("category", category);
+  return api<AreaRestaurantsResponse>(
+    `/api/rooms/${roomId}/areas/${stationId}/restaurants?${params}`,
   );
 }
