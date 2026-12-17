@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
 import PageHeader from "@/components/common/PageHeader";
@@ -29,6 +29,7 @@ export default function EditProfileScreen({
   submitting = false,
   onBack,
   onSubmit,
+  extra,
 }: {
   initial: Profile;
   /**
@@ -41,6 +42,8 @@ export default function EditProfileScreen({
   submitting?: boolean;
   onBack: () => void;
   onSubmit: (profile: Profile, office: Address | null) => void;
+  /** 항목 아래에 덧붙일 내용 (내 정보 화면의 알림 켜기) */
+  extra?: ReactNode;
 }) {
   const [profile, setProfile] = useState(initial);
   // null = 초대한 사람과 같은 회사
@@ -97,6 +100,8 @@ export default function EditProfileScreen({
           못 먹는 음식과 술 여부는 멤버들에게 보여요
         </p>
       </div>
+
+      {extra}
 
       <BottomCtaBar>
         <CtaButton
