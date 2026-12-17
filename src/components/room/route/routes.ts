@@ -1,3 +1,4 @@
+import type { RouteLegResponse, RouteResponse } from "@/lib/roomApi";
 import { stationLabel } from "@/types/location";
 import type { HomeLocation } from "@/types/profile";
 
@@ -14,7 +15,7 @@ export type RouteMode = "bus" | "subway" | "mixed";
 export interface TransitLine {
   /** 예) 2호선, 간선 146 */
   name: string;
-  /** 동그라미 안 글자. 예) 2, 146 */
+  /** 동그라미 안 글자 (2글자까지만 보인다). 예) 2, 신 */
   short: string;
   /** Tailwind 배경 클래스 (막대, 동그라미) */
   bg: string;
@@ -38,35 +39,139 @@ export interface TransitRoute {
   /** 자정부터 몇 분 */
   departAt: number;
   arriveAt: number;
-  /** 요금 (원) */
-  fare: number;
+  /** 요금 (원). 하나로 정해지면 min = max. 모르면 null */
+  fare: { min: number; max: number } | null;
   transfers: number;
   legs: RouteLeg[];
-  /** 처음 타는 곳 (펼친 카드의 "역삼역 승차") */
-  board: { line: TransitLine; stop: string; toward: string; stops: number };
-  /** 내리는 곳 */
-  alight: string;
+  /** 처음 타는 곳 (펼친 카드의 "역삼 승차"). 걷기만 있는 경로면 null */
+  board: {
+    line: TransitLine;
+    stop: string;
+    /** 타고 가는 역·정류장 수. 모르면 null */
+    stops: number | null;
+    /** 같은 구간에 탈 수 있는 다른 노선 수 ("146 외 2대") */
+    otherLines: number;
+  } | null;
+  /** 마지막으로 내리는 곳. 모르면 null */
+  alight: string | null;
 }
 
-const lines = {
-  subway2: { name: "2호선", short: "2", bg: "bg-line-2", text: "text-line-2" },
-  busBranch: { name: "지선 3412", short: "3412", bg: "bg-bus-branch", text: "text-bus-branch" },
-  busTrunk: { name: "간선 146", short: "146", bg: "bg-bus-trunk", text: "text-bus-trunk" },
-} satisfies Record<string, TransitLine>;
+/* ── 노선 색 (서버가 색을 주지 않아 노선 이름·종류로 정한다) ── */
 
-/** 집에서 가까운 역 (주소면 고를 때 불러온 가까운 역, 역이면 그 역). 걷는 시간은 목업 */
-export function homeStation(home: HomeLocation) {
-  if (home.type === "station") return { station: stationLabel(home.station), walk: 5 };
+/** Tailwind가 클래스를 찾을 수 있게 전체 이름을 그대로 적는다 */
+const subwayColors: Record<string, Pick<TransitLine, "bg" | "text">> = {
+  "1": { bg: "bg-line-1", text: "text-line-1" },
+  "2": { bg: "bg-line-2", text: "text-line-2" },
+  "3": { bg: "bg-line-3", text: "text-line-3" },
+  "4": { bg: "bg-line-4", text: "text-line-4" },
+  "5": { bg: "bg-line-5", text: "text-line-5" },
+  "6": { bg: "bg-line-6", text: "text-line-6" },
+  "7": { bg: "bg-line-7", text: "text-line-7" },
+  "8": { bg: "bg-line-8", text: "text-line-8" },
+  "9": { bg: "bg-line-9", text: "text-line-9" },
+  신분당: { bg: "bg-line-shinbundang", text: "text-line-shinbundang" },
+  수인분당: { bg: "bg-line-suinbundang", text: "text-line-suinbundang" },
+  경의중앙: { bg: "bg-line-gyeongui", text: "text-line-gyeongui" },
+  공항: { bg: "bg-line-airport", text: "text-line-airport" },
+};
+
+const busColors = {
+  trunk: { bg: "bg-bus-trunk", text: "text-bus-trunk" },
+  branch: { bg: "bg-bus-branch", text: "text-bus-branch" },
+  express: { bg: "bg-bus-express", text: "text-bus-express" },
+};
+
+/** 색을 정하지 못한 노선 */
+const otherColor = { bg: "bg-gray-600", text: "text-gray-700" };
+
+function subwayLine(name: string): TransitLine {
+  // "9호선", "9호선(급행)" → 9
+  const number = name.match(/^(\d)호선/)?.[1];
+  if (number) return { name, short: number, ...(subwayColors[number] ?? otherColor) };
+  // 이름 앞부분으로 찾는다: "신분당선" → 신분당, "수인분당선"·"분당선" → 수인분당
+  const key =
+    Object.keys(subwayColors).find((prefix) => isNaN(Number(prefix)) && name.startsWith(prefix)) ??
+    (name.startsWith("분당") ? "수인분당" : name.startsWith("경의") ? "경의중앙" : undefined);
+  return { name, short: name.slice(0, 1), ...(key ? subwayColors[key] : otherColor) };
+}
+
+function busLine(name: string, type: string | null): TransitLine {
+  const color = !type
+    ? busColors.trunk
+    : /지선|마을/.test(type)
+      ? busColors.branch
+      : /광역|직행|좌석|공항/.test(type)
+        ? busColors.express
+        : busColors.trunk;
+  return { name: type ? `${type} ${name}` : name, short: name, ...color };
+}
+
+function toLine(leg: RouteLegResponse): TransitLine | undefined {
+  if (leg.kind === "WALK" || !leg.lineName) return undefined;
+  return leg.kind === "SUBWAY" ? subwayLine(leg.lineName) : busLine(leg.lineName, leg.lineType);
+}
+
+/* ── 서버 경로 → 화면 경로 ── */
+
+const modeOf: Record<RouteResponse["type"], RouteMode> = {
+  SUBWAY: "subway",
+  BUS: "bus",
+  BUS_AND_SUBWAY: "mixed",
+};
+
+/**
+ * 서버 경로(부르는 시점 기준)를 회식 시간에 맞춘 경로로.
+ * - 회사 → 식당: 시작 5분 전에 도착하도록 거꾸로 계산
+ * - 식당 → 집: 회식이 끝나는 시각에 출발
+ */
+export function toTransitRoute(
+  route: RouteResponse,
+  index: number,
+  room: Room,
+  direction: RouteDirection,
+): TransitRoute {
+  const departAt = direction === "place" ? room.startMinutes - 5 - route.minutes : endMinutes(room);
+  const legs = route.legs.map((leg): RouteLeg => ({
+    kind: leg.kind === "WALK" ? "walk" : leg.kind === "SUBWAY" ? "subway" : "bus",
+    minutes: leg.minutes,
+    line: toLine(leg),
+  }));
+
+  const rides = route.legs.filter((leg) => leg.kind !== "WALK");
+  const first = rides[0];
+  const firstLine = first && toLine(first);
   return {
-    station: home.nearestStation ? stationLabel(home.nearestStation) : (home.address.dong ?? "집"),
-    walk: 7,
+    id: `${direction}-${index}`,
+    mode: modeOf[route.type],
+    minutes: route.minutes,
+    departAt,
+    arriveAt: departAt + route.minutes,
+    fare: route.fare,
+    transfers: route.transfers,
+    legs,
+    board:
+      first && firstLine && first.boardStop
+        ? {
+            line: firstLine,
+            stop: first.boardStop,
+            stops: first.stopCount,
+            otherLines: first.otherLineCount,
+          }
+        : null,
+    alight: rides.at(-1)?.alightStop ?? null,
   };
 }
 
+/** 요금 글자: 1,550원 / 1,650~3,200원 / 모르면 null */
+export function formatFare(fare: TransitRoute["fare"]) {
+  if (!fare) return null;
+  const won = (value: number) => value.toLocaleString("ko-KR");
+  return fare.min === fare.max ? `${won(fare.min)}원` : `${won(fare.min)}~${won(fare.max)}원`;
+}
+
 /**
- * 가는 길 양 끝.
- * label은 화면 위쪽 상자에 (예: 서울 강남구 테헤란로 28, 사당동). 위 탭으로 방향을 알 수 있어 "회사·집"은 붙이지 않는다.
- * query는 카카오맵 검색어
+ * 가는 길 양 끝 이름 (화면 위쪽 상자, 예: 서울 강남구 테헤란로 28, 사당동).
+ * 위 탭으로 방향을 알 수 있어 "회사·집"은 붙이지 않는다
  */
 export function routeEnds(
   room: Room,
@@ -74,109 +179,12 @@ export function routeEnds(
   direction: RouteDirection,
   home: HomeLocation | null,
 ) {
-  const place = { label: candidate.place.name, query: candidate.place.name };
-  if (direction === "place") {
-    return { from: { label: room.office.roadAddress, query: room.office.roadAddress }, to: place };
-  }
+  const place = candidate.place.name;
+  if (direction === "place") return { from: room.office.roadAddress, to: place };
   const homeLabel = !home
     ? ""
     : home.type === "station"
       ? stationLabel(home.station)
       : (home.address.dong ?? home.address.roadAddress);
-  const homeQuery = !home
-    ? ""
-    : home.type === "station"
-      ? stationLabel(home.station)
-      : home.address.roadAddress;
-  return { from: place, to: { label: homeLabel, query: homeQuery } };
-}
-
-/** 카카오맵 길찾기 링크 (출발·도착 이름으로 검색) */
-export const kakaoMapUrl = (from: string, to: string) =>
-  `https://map.kakao.com/?sName=${encodeURIComponent(from)}&eName=${encodeURIComponent(to)}`;
-
-/**
- * 목업 경로 3개: 지하철(최적) / 버스+지하철 / 버스.
- * 최적 경로 시간은 장소 후보의 이동 시간(회사에서, 내 귀가)에 맞춘다.
- * - 회사 → 식당: 모두 시작 5분 전에 도착하도록 거꾸로 계산
- * - 식당 → 집: 모두 회식이 끝나는 시각에 출발
- * TODO: 카카오 길찾기 API로 바꾸기
- */
-export function mockRoutes(
-  room: Room,
-  candidate: PlaceCandidate,
-  direction: RouteDirection,
-  home: HomeLocation | null,
-): TransitRoute[] {
-  const placeStation = { station: candidate.place.station ?? candidate.place.name, walk: 3 };
-  const officeStation = { station: room.office.dong, walk: 5 };
-  const homeEnd = home ? homeStation(home) : { station: "집", walk: 7 };
-
-  const [start, end] =
-    direction === "place" ? [officeStation, placeStation] : [placeStation, homeEnd];
-  // 서버 이동 시간이 없으면(집·역 정보 없음) 30분으로 잡는다 (임시 경로)
-  const best = (direction === "place" ? candidate.fromOffice : candidate.myHome) ?? 30;
-
-  // 걷는 시간을 빼고 남는 탈것 시간 (너무 짧아지지 않게 최소 3분)
-  const ride = (total: number, other = 0) => Math.max(3, total - start.walk - end.walk - other);
-  const walk = (minutes: number): RouteLeg => ({ kind: "walk", minutes });
-
-  // 경로마다 [모드, 요금, 환승, 구간]. 총 시간은 구간을 더한 값
-  const plans: [RouteMode, number, number, RouteLeg[]][] = [
-    [
-      "subway",
-      1550,
-      0,
-      [
-        walk(start.walk),
-        { kind: "subway", minutes: ride(best), line: lines.subway2 },
-        walk(end.walk),
-      ],
-    ],
-    [
-      "mixed",
-      1650,
-      1,
-      [
-        walk(start.walk),
-        { kind: "bus", minutes: 8, line: lines.busBranch },
-        walk(3),
-        { kind: "subway", minutes: ride(best + 4, 11), line: lines.subway2 },
-        walk(end.walk),
-      ],
-    ],
-    [
-      "bus",
-      1500,
-      0,
-      [
-        walk(start.walk),
-        { kind: "bus", minutes: ride(best + 9), line: lines.busTrunk },
-        walk(end.walk),
-      ],
-    ],
-  ];
-
-  return plans.map(([mode, fare, transfers, legs], index) => {
-    const minutes = legs.reduce((sum, leg) => sum + leg.minutes, 0);
-    const departAt = direction === "place" ? room.startMinutes - 5 - minutes : endMinutes(room);
-    const firstRide = legs.find((leg) => leg.line)!;
-    return {
-      id: `${direction}-${index}`,
-      mode,
-      minutes,
-      departAt,
-      arriveAt: departAt + minutes,
-      fare,
-      transfers,
-      legs,
-      board: {
-        line: firstRide.line!,
-        stop: firstRide.kind === "subway" ? start.station : `${start.station} 정류장`,
-        toward: end.station,
-        stops: Math.max(2, Math.round(firstRide.minutes / 3)),
-      },
-      alight: end.station,
-    };
-  });
+  return { from: place, to: homeLabel };
 }

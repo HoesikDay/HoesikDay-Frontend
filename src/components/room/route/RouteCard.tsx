@@ -3,7 +3,7 @@ import Image from "next/image";
 import chevronRight from "@/assets/icons/chevron-right.svg";
 import { format24h } from "@/components/create-meeting/format";
 
-import type { RouteLeg, TransitRoute } from "./routes";
+import { formatFare, type RouteLeg, type TransitRoute } from "./routes";
 
 /** 막대 칸이 이 비율보다 좁으면 안의 "9분" 글자를 숨긴다 */
 const LABEL_MIN_RATIO = 0.07;
@@ -31,7 +31,24 @@ export default function RouteCard({
   onExpand: () => void;
 }) {
   const { board } = route;
-  const summary = `${format24h(route.departAt)} 출발 · ${format24h(route.arriveAt)} 도착 · ${route.fare.toLocaleString("ko-KR")}원`;
+  const summary = [
+    `${format24h(route.departAt)} 출발`,
+    `${format24h(route.arriveAt)} 도착`,
+    formatFare(route.fare),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // 승차 줄 아래: "4개 역 이동 · 다른 노선 2개" (서버가 종착역 방향은 주지 않는다)
+  const boardInfo = board
+    ? [
+        board.stops !== null
+          ? `${board.stops}개 ${route.mode === "bus" ? "정류장" : "역"} 이동`
+          : null,
+        board.otherLines > 0 ? `다른 노선 ${board.otherLines}개` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
   return (
     <li className="border-b-8 border-surface-box last:border-b-0">
@@ -51,7 +68,7 @@ export default function RouteCard({
         )}
         <div className="flex items-baseline">
           <p className="text-time text-gray-900">{route.minutes}분</p>
-          <p className="ml-2 min-w-0 flex-1 truncate text-caption text-gray-500">{summary}</p>
+          <p className="ml-2 min-w-0 flex-1 text-caption text-gray-500">{summary}</p>
           {!expanded && (
             <span className="ml-2 flex size-5 shrink-0 items-center justify-center self-center">
               <Image src={chevronRight} alt="" draggable={false} />
@@ -63,30 +80,41 @@ export default function RouteCard({
 
       {expanded && (
         <div className="-mt-1 px-6 pb-5">
-          <div className="grid grid-cols-[92px_1fr] gap-y-[11px]">
-            <p className="flex items-center gap-[5px] text-caption font-bold">
-              <span
-                className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] leading-none font-bold text-white ${board.line.bg}`}
-              >
-                {board.line.short.length > 2 ? "" : board.line.short}
-              </span>
-              <span className={`truncate ${board.line.text}`}>{board.line.name}</span>
-            </p>
-            <div>
-              <p className="text-sub font-bold text-gray-900">{board.stop} 승차</p>
-              <p className="text-caption text-gray-500">
-                {board.toward} 방향 · {board.stops}개 {route.mode === "bus" ? "정류장" : "역"}
-                {lastTrain && (
-                  <>
-                    {" · "}
-                    <b className="font-bold text-red">막차 {lastTrain}</b>
-                  </>
-                )}
+          {board && (
+            <div className="grid grid-cols-[92px_1fr] gap-y-[11px]">
+              {/* 위쪽 맞춤: 동그라미·노선 이름·역 이름 윗선이 같게 (Figma 09-02). 긴 노선 이름은 줄을 바꾼다 */}
+              <p className="flex items-start gap-[5px] pt-px pr-2 text-caption font-bold">
+                <span
+                  className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] leading-none font-bold text-white ${board.line.bg}`}
+                >
+                  {board.line.short.length > 2 ? "" : board.line.short}
+                </span>
+                <span className={`min-w-0 leading-5 break-all ${board.line.text}`}>
+                  {board.line.name}
+                </span>
               </p>
+              <div>
+                <p className="text-sub font-bold text-gray-900">{board.stop} 승차</p>
+                {(boardInfo || lastTrain) && (
+                  <p className="text-caption text-gray-500">
+                    {boardInfo}
+                    {lastTrain && (
+                      <>
+                        {boardInfo && " · "}
+                        <b className="font-bold text-red">막차 {lastTrain}</b>
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+              {route.alight && (
+                <>
+                  <p className="pl-0.5 text-caption leading-[22px] text-gray-500">하차</p>
+                  <p className="text-sub font-bold text-gray-900">{route.alight}</p>
+                </>
+              )}
             </div>
-            <p className="pl-0.5 text-caption leading-[22px] text-gray-500">하차</p>
-            <p className="text-sub font-bold text-gray-900">{route.alight}</p>
-          </div>
+          )}
           <a
             href={detailUrl}
             target="_blank"

@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import houseIcon from "@/assets/images/icons/house.png";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
+import LoadingCharacter from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
 import Toast, { useToast } from "@/components/common/Toast";
@@ -19,14 +20,8 @@ import { formatWon, lastTrainStatus } from "../roomLogic";
 import { RoomGate } from "../RoomStatus";
 import type { PlaceCandidate, Room } from "../types";
 import RouteCard from "./RouteCard";
-import {
-  kakaoMapUrl,
-  mockRoutes,
-  routeEnds,
-  type RouteDirection,
-  type RouteMode,
-  type TransitRoute,
-} from "./routes";
+import { routeEnds, type RouteDirection, type RouteMode, type TransitRoute } from "./routes";
+import { useRoutes } from "./useRoutes";
 
 const directionOptions: { value: RouteDirection; label: string }[] = [
   { value: "place", label: "회사에서 가기" },
@@ -128,6 +123,7 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
           candidate={candidate}
           direction={direction}
           home={home}
+          onNeedsHome={() => setEditingHome(true)}
         />
       )}
 
@@ -144,34 +140,29 @@ function RouteList({
   candidate,
   direction,
   home,
+  onNeedsHome,
 }: {
   room: Room;
   candidate: PlaceCandidate;
   direction: RouteDirection;
   home: HomeLocation | null;
+  /** 서버가 집 정보가 없다고 할 때 → 집 입력 시트 */
+  onNeedsHome: () => void;
 }) {
   const [mode, setMode] = useState<RouteMode | "all">("all");
-  const routes = mockRoutes(room, candidate, direction, home);
-  const [openId, setOpenId] = useState(routes[0]?.id);
+  const { state, retry } = useRoutes(room, direction, home);
+  // 펼친 카드. 고르기 전에는 최적 경로(첫 번째)를 펼친다
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const ends = routeEnds(room, candidate, direction, home);
   const lastTrain = lastTrainStatus(room, candidate.lastTrain);
-  const shown = mode === "all" ? routes : routes.filter((route) => route.mode === mode);
-  const mapUrl = kakaoMapUrl(ends.from.query, ends.to.query);
-
-  const badgeOf = (route: TransitRoute) =>
-    route.id === routes[0].id
-      ? { label: "최적", highlight: true }
-      : route.transfers === 0
-        ? { label: "환승 없음", highlight: false }
-        : null;
 
   return (
     <>
       {/* 출발 → 도착 */}
       <div className="mx-6 mt-3.5 flex flex-col gap-[7px] rounded-lg bg-surface-box px-3.5 py-4">
-        <EndRow dot="border-teal" label={ends.from.label} />
-        <EndRow dot="border-red" label={ends.to.label} />
+        <EndRow dot="border-teal" label={ends.from} />
+        <EndRow dot="border-red" label={ends.to} />
       </div>
 
       {/* 막차가 끊기는 시간에 끝나면 택시 안내 (Figma 09-06) */}
@@ -188,6 +179,61 @@ function RouteList({
         </p>
       )}
 
+      {state.status === "loading" && <LoadingCharacter title="길 찾는 중" className="pt-12" />}
+      {state.status === "error" && (
+        <RouteMessage message={state.message} action="다시 시도" onAction={retry} />
+      )}
+      {state.status === "needs-home" && (
+        <RouteMessage
+          message="집 정보가 있어야 집에 가는 길을 찾을 수 있어요"
+          action="집 주소 입력하기"
+          onAction={onNeedsHome}
+        />
+      )}
+      {state.status === "ready" && (
+        <RouteTabs
+          routes={state.routes}
+          mapUrl={state.mapUrl}
+          mode={mode}
+          onModeChange={setMode}
+          openId={openId ?? state.routes[0]?.id ?? null}
+          onExpand={setOpenId}
+          lastTrain={direction === "home" ? candidate.lastTrain : null}
+        />
+      )}
+    </>
+  );
+}
+
+/** 경로 종류 탭 + 경로 카드 + 하단 카카오맵 버튼 */
+function RouteTabs({
+  routes,
+  mapUrl,
+  mode,
+  onModeChange,
+  openId,
+  onExpand,
+  lastTrain,
+}: {
+  routes: TransitRoute[];
+  mapUrl: string;
+  mode: RouteMode | "all";
+  onModeChange: (mode: RouteMode | "all") => void;
+  openId: string | null;
+  onExpand: (id: string) => void;
+  /** 집에 가는 길이면 내 막차 (버스만 타는 경로에는 보여 주지 않는다) */
+  lastTrain: string | null;
+}) {
+  const shown = mode === "all" ? routes : routes.filter((route) => route.mode === mode);
+  const badgeOf = (route: TransitRoute) =>
+    route.id === routes[0].id
+      ? { label: "최적", highlight: true }
+      : route.transfers === 0
+        ? { label: "환승 없음", highlight: false }
+        : null;
+
+  return (
+    <>
       <div
         role="tablist"
         aria-label="경로 종류"
@@ -205,7 +251,7 @@ function RouteList({
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => setMode(option.value)}
+              onClick={() => onModeChange(option.value)}
               className={`relative h-12 text-sub font-bold ${isActive ? "text-gray-900" : "text-gray-400"}`}
             >
               {option.label} {count}
@@ -216,7 +262,9 @@ function RouteList({
       </div>
 
       {shown.length === 0 ? (
-        <p className="pt-12 text-center text-sub text-gray-500">이 방법으로 가는 길이 없어요</p>
+        <p className="pt-12 text-center text-sub text-gray-500">
+          {routes.length === 0 ? "대중교통으로 가는 길이 없어요" : "이 방법으로 가는 길이 없어요"}
+        </p>
       ) : (
         <ul>
           {shown.map((route) => (
@@ -225,9 +273,9 @@ function RouteList({
               route={route}
               badge={badgeOf(route)}
               expanded={route.id === openId}
-              lastTrain={direction === "home" && route.mode !== "bus" ? candidate.lastTrain : null}
+              lastTrain={route.mode !== "bus" ? lastTrain : null}
               detailUrl={mapUrl}
-              onExpand={() => setOpenId(route.id)}
+              onExpand={() => onExpand(route.id)}
             />
           ))}
         </ul>
@@ -243,11 +291,35 @@ function RouteList({
   );
 }
 
+/** 경로를 못 받았을 때: 문구 + 버튼 (다시 시도, 집 주소 입력하기) */
+function RouteMessage({
+  message,
+  action,
+  onAction,
+}: {
+  message: string;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center px-6 pt-12 text-center" role="alert">
+      <p className="text-sub text-gray-500">{message}</p>
+      <button
+        type="button"
+        onClick={onAction}
+        className="mt-5 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
+      >
+        {action}
+      </button>
+    </div>
+  );
+}
+
 function EndRow({ dot, label }: { dot: string; label: string }) {
   return (
-    <p className="flex items-center gap-2.5 text-sub font-bold text-gray-800">
-      <span className={`size-[9px] shrink-0 rounded-full border-2 ${dot}`} />
-      <span className="truncate">{label}</span>
+    <p className="flex items-start gap-2.5 text-sub font-bold text-gray-800">
+      <span className={`mt-[7px] size-[9px] shrink-0 rounded-full border-2 ${dot}`} />
+      <span className="min-w-0">{label}</span>
     </p>
   );
 }
