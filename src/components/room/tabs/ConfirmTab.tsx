@@ -9,7 +9,8 @@ import { format24h } from "@/components/create-meeting/format";
 import type { HomeLocation } from "@/types/profile";
 
 import IconCircle from "../IconCircle";
-import { mockRoutes, type RouteDirection } from "../route/routes";
+import type { RouteDirection } from "../route/routes";
+import { useRoutes } from "../route/useRoutes";
 import {
   bestDate,
   formatDateShort,
@@ -72,8 +73,6 @@ export default function ConfirmTab({
   }
 
   const { place } = confirmedPlace;
-  // 회사 → 식당: 가는 길 화면의 최적 경로 (시작 5분 전 도착)
-  const [toPlace] = mockRoutes(room, confirmedPlace, "place", home);
   // 식당 → 집: 끝나는 시각부터 내 막차(이 장소 → 내 집)까지 여유. 끊기면 택시
   const lastTrain = lastTrainStatus(room, confirmedPlace.lastTrain);
   const homeSub = !home
@@ -119,13 +118,7 @@ export default function ConfirmTab({
 
       <h2 className="mt-4 text-subtitle font-bold text-gray-900">가는 길</h2>
       <ul className="mt-[19px] flex flex-col gap-[30px]">
-        <RouteRow
-          icon={officeIcon}
-          title="회사 → 식당"
-          sub={`${format24h(toPlace.departAt)} 출발 · ${format24h(toPlace.arriveAt)} 도착 · 환승 ${toPlace.transfers}회`}
-          minutes={toPlace.minutes}
-          onClick={() => onShowRoute("place")}
-        />
+        <PlaceRouteRow room={room} home={home} onClick={() => onShowRoute("place")} />
         <RouteRow
           icon={houseIcon}
           title="식당 → 집"
@@ -166,6 +159,36 @@ function LeaderRow({
         <p className="text-caption text-gray-500">{sub}</p>
       </div>
     </li>
+  );
+}
+
+/** 회사 → 식당: 가는 길 화면의 최적 경로 (시작 5분 전 도착) */
+function PlaceRouteRow({
+  room,
+  home,
+  onClick,
+}: {
+  room: Room;
+  home: HomeLocation | null;
+  onClick: () => void;
+}) {
+  const { state } = useRoutes(room, "place", home);
+  const best = state.status === "ready" ? state.routes[0] : undefined;
+  const sub = best
+    ? `${format24h(best.departAt)} 출발 · ${format24h(best.arriveAt)} 도착 · 환승 ${best.transfers}회`
+    : state.status === "loading"
+      ? "가는 길을 찾고 있어요"
+      : state.status === "ready"
+        ? "대중교통으로 가는 길이 없어요"
+        : "가는 길을 불러오지 못했어요";
+  return (
+    <RouteRow
+      icon={officeIcon}
+      title="회사 → 식당"
+      sub={sub}
+      minutes={best?.minutes ?? null}
+      onClick={onClick}
+    />
   );
 }
 
