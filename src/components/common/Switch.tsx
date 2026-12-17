@@ -1,13 +1,15 @@
-/** 켜고 끄는 토글 (50×30). 켜지면 보라색, 동그라미가 오른쪽으로 */
+/** 켜고 끄는 토글 (50×30). 켜지면 보라색, 동그라미가 오른쪽으로. disabled면 흐리게, 눌리지 않는다 */
 export default function Switch({
   checked,
   onChange,
   label,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   /** 화면 낭독기가 읽을 이름 */
   label: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -15,8 +17,9 @@ export default function Switch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-[30px] w-[50px] shrink-0 rounded-pill transition-colors duration-200 ${
+      className={`relative h-[30px] w-[50px] shrink-0 rounded-pill transition-colors duration-200 disabled:opacity-40 ${
         checked ? "bg-primary" : "bg-gray-200"
       }`}
     >

@@ -9,6 +9,7 @@ import type { Profile } from "@/types/profile";
 
 import EditProfileScreen from "./EditProfileScreen";
 import { fetchMyProfile, storeMyProfile } from "./myProfile";
+import NotificationToggle from "./NotificationToggle";
 import { emptyProfile } from "./profileStorage";
 import { ProfileError, ProfileLoading } from "./ProfileStatus";
 
@@ -89,6 +90,7 @@ function MyInfoForm({ initial, onDone }: { initial: Profile; onDone: () => void 
         submitting={submitting}
         onBack={onDone}
         onSubmit={submit}
+        extra={<NotificationToggle onError={showToast} />}
       />
       <Toast message={toast} />
     </>
