@@ -16,6 +16,7 @@ import DietSheet from "@/components/profile/sheets/DietSheet";
 import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import { requestLeaveRoom } from "@/lib/roomApi";
+import type { Address } from "@/types/location";
 import type { Profile } from "@/types/profile";
 
 import RoomHeader from "./RoomHeader";
@@ -27,6 +28,7 @@ import { addPlace, deletePlace, votePlace } from "./placeActions";
 import { RoomGate } from "./RoomStatus";
 import { forgetRoom } from "./roomStore";
 import RoomTabs from "./RoomTabs";
+import OfficeAddressSheet from "./settings/sheets/OfficeAddressSheet";
 import ConfirmSheet from "./sheets/ConfirmSheet";
 import DateWheelSheet from "./sheets/DateWheelSheet";
 import ConfirmTab from "./tabs/ConfirmTab";
@@ -36,7 +38,7 @@ import PlacesTab from "./tabs/PlacesTab";
 import { routeDirectionNow, type RouteDirection } from "./route/routes";
 import type { AreaRecommendation, Room, RoomTab, Vote } from "./types";
 
-type SheetName = "home" | "diet" | "date" | "place" | "confirm";
+type SheetName = "home" | "office" | "diet" | "date" | "place" | "confirm";
 
 /**
  * /meetings/[id] — 회식방 (Figma 06, 06B, 07, 12).
@@ -110,6 +112,15 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
     patch: Partial<Pick<Profile, "home" | "dislikes" | "customDislike">>,
   ) => {
     if (await save(() => updateMyHomeOrDiet(room, patch))) setSheet(null);
+  };
+
+  /** 이 회식에서 출발하는 회사. 저장되면 시트를 닫고, 실패하면 열어 둔 채 다시 고를 수 있게 한다 */
+  const saveOffice = async (office: Address) => {
+    const body = { officeRoadAddress: office.roadAddress, officeAddressKey: office.addressKey };
+    if (await save(() => updateMyRoomInfo(room, body))) {
+      setSheet(null);
+      showToast("출발 회사를 바꿨어요");
+    }
   };
 
   const changeTab = (next: RoomTab) => {
@@ -268,6 +279,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
           onToggleAttending={(attending) => save(() => updateMyRoomInfo(room, { attending }))}
           onToggleDrinks={(drinks) => save(() => updateMyRoomInfo(room, { drinks }))}
           onEditHome={() => setSheet("home")}
+          onEditOffice={() => setSheet("office")}
           onEditDiet={() => setSheet("diet")}
         />
       )}
@@ -305,6 +317,14 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
           initial={profile.home}
           onClose={closeSheet}
           onConfirm={(home) => saveHomeOrDiet({ home })}
+        />
+      )}
+      {sheet === "office" && (
+        <OfficeAddressSheet
+          title="출발 회사"
+          currentKey={room.office.addressKey || null}
+          onClose={closeSheet}
+          onSelect={saveOffice}
         />
       )}
       {sheet === "diet" && (

@@ -4,6 +4,7 @@ import chevronRight from "@/assets/icons/chevron-right.svg";
 import beerIcon from "@/assets/images/icons/beer.png";
 import houseIcon from "@/assets/images/icons/house.png";
 import linkIcon from "@/assets/images/icons/link.png";
+import officeIcon from "@/assets/images/icons/office.png";
 import peanutIcon from "@/assets/images/icons/peanut.png";
 import personIcon from "@/assets/images/icons/person.png";
 import Switch from "@/components/common/Switch";
@@ -28,6 +29,7 @@ export default function MembersTab({
   onToggleAttending,
   onToggleDrinks,
   onEditHome,
+  onEditOffice,
   onEditDiet,
 }: {
   room: Room;
@@ -38,6 +40,7 @@ export default function MembersTab({
   onToggleAttending: (attending: boolean) => void;
   onToggleDrinks: (drinks: boolean) => void;
   onEditHome: () => void;
+  onEditOffice: () => void;
   onEditDiet: () => void;
 }) {
   const host = isHost(room);
@@ -151,6 +154,24 @@ export default function MembersTab({
                     </span>
                   </span>
                   <span className="ml-3 shrink-0 text-caption text-gray-600">나만 보여요</span>
+                  <Chevron />
+                </button>
+              </li>
+              {/* 이 회식에서만 출발하는 회사 (다른 회식·내 정보의 회사는 그대로) */}
+              <li>
+                <button
+                  type="button"
+                  onClick={onEditOffice}
+                  className="flex h-[69px] w-full items-center text-left"
+                >
+                  <IconCircle icon={officeIcon} />
+                  <span className="ml-3.5 min-w-0 flex-1">
+                    <span className="block text-body font-bold text-gray-900">출발 회사</span>
+                    <span className="block truncate text-caption text-gray-500">
+                      {room.office.roadAddress || "아직 안 정했어요"}
+                    </span>
+                  </span>
+                  <span className="ml-3 shrink-0 text-caption text-gray-600">이 회식만</span>
                   <Chevron />
                 </button>
               </li>
