@@ -26,8 +26,8 @@ function travelNotice(travel: TravelState, confirmed: boolean) {
       return null;
     case "estimate":
       return confirmed
-        ? "확정된 회식은 자체 서비스 추정 시간으로 계산되어 실제보다 짧을 수 있어요"
-        : "지금은 자체 서비스 추정 시간으로 계산되어 실제보다 짧을 수 있어요";
+        ? "확정된 회식은 추정 시간이라 실제보다 짧을 수 있어요"
+        : "지금은 추정 시간이라 실제보다 짧을 수 있어요";
     case "loading":
       return "이동 시간을 계산하고 있어요";
     case "failed":
