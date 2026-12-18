@@ -2,7 +2,7 @@ import type { RouteLegResponse, RouteResponse } from "@/lib/roomApi";
 import { stationLabel } from "@/types/location";
 import type { HomeLocation } from "@/types/profile";
 
-import { endMinutes, formatWon } from "../roomLogic";
+import { endMinutes } from "../roomLogic";
 import type { PlaceCandidate, Room } from "../types";
 
 /** 가는 길 방향: 회사 → 식당 / 식당 → 집 */
@@ -29,11 +29,6 @@ export type RouteMode = "bus" | "subway" | "mixed";
 export interface TaxiFare {
   fare: number;
   estimate: boolean;
-}
-
-/** "택시 약 ₩26,000", 어림한 값이면 뒤에 "(추정)" */
-export function formatTaxi(taxi: TaxiFare) {
-  return `택시 약 ${formatWon(taxi.fare)}${taxi.estimate ? " (추정)" : ""}`;
 }
 
 /** 노선 모양: 막대 색, 글자 색, 동그라미 안 짧은 이름 */

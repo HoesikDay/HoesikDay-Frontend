@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 import chevronRight from "@/assets/icons/chevron-right.svg";
 import calendarIcon from "@/assets/images/icons/calendar.png";
@@ -9,7 +10,7 @@ import { format24h } from "@/components/create-meeting/format";
 import type { HomeLocation } from "@/types/profile";
 
 import IconCircle from "../IconCircle";
-import { formatTaxi, type RouteDirection } from "../route/routes";
+import type { RouteDirection } from "../route/routes";
 import { useRoutes } from "../route/useRoutes";
 import {
   bestDate,
@@ -208,9 +209,14 @@ function HomeRouteRow({
         ? "막차를 확인하고 있어요"
         : "막차 시간을 알 수 없어요"
       : lastTrain.kind === "missed"
-        ? `막차 끊김 · ${ready?.taxi ? formatTaxi(ready.taxi) : "택시를 타야 해요"}`
+        ? // 택시비는 아래 줄에 따로 보여 준다. 못 받았으면 여기서 택시를 타야 한다고만 알린다
+          ready?.taxi
+          ? "막차 끊김"
+          : "막차 끊김 · 택시를 타야 해요"
         : `막차 ${lastTrainAt} · 여유 ${formatSpan(lastTrain.spare)}`;
   const subClass = home && lastTrain ? lastTrainColor[lastTrain.kind] : "text-gray-500";
+  // 택시비: 서버가 회식이 끝나는 시각 기준으로 계산해 준다. 막차와 상관없이 늘 보여 준다
+  const taxi = ready?.taxi;
   return (
     <RouteRow
       icon={houseIcon}
@@ -219,6 +225,14 @@ function HomeRouteRow({
       subClass={subClass}
       minutes={best?.minutes ?? null}
       onClick={onClick}
+      extra={
+        taxi && (
+          <>
+            끝나고 택시 타면 약 <b className="font-bold text-gray-800">{formatWon(taxi.fare)}</b>
+            {taxi.estimate && " (추정)"}
+          </>
+        )
+      }
     />
   );
 }
@@ -230,6 +244,7 @@ function RouteRow({
   subClass = "text-gray-500",
   minutes,
   onClick,
+  extra,
 }: {
   icon: typeof officeIcon;
   title: string;
@@ -238,6 +253,8 @@ function RouteRow({
   /** 모르면(집 미입력, 불러오는 중, 경로 없음) null */
   minutes: number | null;
   onClick: () => void;
+  /** 줄 아래 덧붙이는 안내 (식당 → 집의 택시비). 글자 위치는 제목에 맞춘다 */
+  extra?: ReactNode;
 }) {
   return (
     <li>
@@ -254,6 +271,8 @@ function RouteRow({
           <Image src={chevronRight} alt="" draggable={false} />
         </span>
       </button>
+      {/* 아이콘(44px) + 간격(14px) 만큼 들여서 제목과 줄을 맞춘다 */}
+      {extra && <p className="mt-2 pl-[58px] text-caption text-gray-500">{extra}</p>}
     </li>
   );
 }
