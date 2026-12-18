@@ -46,7 +46,14 @@ export function RoomNotFound() {
     <main className="min-h-dvh bg-white">
       <PageHeader onBack={() => router.back()} />
       <div className="flex flex-col items-center pt-[42px] text-center">
-        <Image src={trashIcon} alt="" sizes="56px" priority draggable={false} className="size-14" />
+        <Image
+          src={trashIcon}
+          alt=""
+          sizes="56px"
+          loading="eager"
+          draggable={false}
+          className="size-14"
+        />
         <h1 className="mt-4 text-heading font-bold text-gray-800">없는 회식이에요</h1>
         <p className="mt-2.5 text-sub text-gray-500">방장이 삭제했거나 링크가 잘못됐어요</p>
         <Link
