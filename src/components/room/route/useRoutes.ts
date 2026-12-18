@@ -7,7 +7,7 @@ import { getRoutes, type RoutesResponse } from "@/lib/roomApi";
 import type { HomeLocation } from "@/types/profile";
 
 import type { Room } from "../types";
-import { toTransitRoute, type RouteDirection, type TransitRoute } from "./routes";
+import { toTransitRoute, type RouteDirection, type TaxiFare, type TransitRoute } from "./routes";
 
 export type RoutesState =
   | { status: "loading" }
@@ -16,8 +16,8 @@ export type RoutesState =
   /** 지난 회식이라 서버가 가는 길을 찾지 않음 (ROUTE_409_2). 다시 시도해도 같다 */
   | { status: "done" }
   | { status: "error"; message: string }
-  /** routes: 총 시간 짧은 순 (첫 번째가 최적). 없으면 [] */
-  | { status: "ready"; routes: TransitRoute[]; mapUrl: string };
+  /** routes: 총 시간 짧은 순 (첫 번째가 최적). 없으면 []. taxi: 집에 가는 길만 (못 받으면 null) */
+  | { status: "ready"; routes: TransitRoute[]; mapUrl: string; taxi: TaxiFare | null };
 
 type Loaded =
   | { key: string; result: "ok"; response: RoutesResponse }
@@ -73,12 +73,18 @@ export function useRoutes(room: Room, direction: RouteDirection, home: HomeLocat
     state = {
       status: "ready",
       mapUrl: loaded.response.mapUrl,
+      taxi: toTaxiFare(loaded.response),
       routes: loaded.response.routes.map((route, index) =>
         toTransitRoute(route, index, room, direction),
       ),
     };
   }
   return { state, retry };
+}
+
+function toTaxiFare(response: RoutesResponse): TaxiFare | null {
+  const taxi = response.taxi;
+  return taxi ? { fare: taxi.fare, estimate: taxi.source === "ESTIMATE" } : null;
 }
 
 /** 집이 바뀌었는지 알아보는 값 */

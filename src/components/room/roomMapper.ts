@@ -196,7 +196,6 @@ const unknownTravel = {
   avgHome: null,
   maxHome: null,
   lastTrain: null,
-  taxi: null,
 } satisfies Partial<PlaceCandidate>;
 
 function toTravel(travel: VenueTravelTimeResponse) {
@@ -206,7 +205,6 @@ function toTravel(travel: VenueTravelTimeResponse) {
     avgHome: travel.averageCommuteMinutes,
     maxHome: travel.longestCommuteMinutes,
     lastTrain: travel.myLastTrain,
-    taxi: travel.myTaxiFare,
   };
 }
 
@@ -221,7 +219,6 @@ function toPlaceCandidate(
         avgHome: before.avgHome,
         maxHome: before.maxHome,
         lastTrain: before.lastTrain,
-        taxi: before.taxi,
       }
     : unknownTravel;
   return {

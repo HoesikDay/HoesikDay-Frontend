@@ -79,8 +79,6 @@ export interface PlaceCandidate {
   maxHome: number | null;
   /** 내 막차 출발 시각 "00:10". 모르면 null */
   lastTrain: string | null;
-  /** 끝나고 택시 타면 내 집까지 (원). 모르면 null */
-  taxi: number | null;
   /** 표 수 (지금 참석 중인 멤버의 표만) */
   voteCount: number;
   /** 투표한 멤버 */

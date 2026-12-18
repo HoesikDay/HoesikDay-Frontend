@@ -438,7 +438,7 @@ export function cancelVenueVote(roomId: number, candidateId: number) {
   );
 }
 
-/** 장소 후보 하나의 이동 시간(분)·내 막차·택시비. 계산할 수 없는 값은 null (계산 방법은 응답의 source) */
+/** 장소 후보 하나의 이동 시간(분)·내 막차. 계산할 수 없는 값은 null (계산 방법은 응답의 source). 택시비는 가는 길 API(HOME) */
 export interface VenueTravelTimeResponse {
   candidateId: number;
   /** 회사 → 장소 */
@@ -453,8 +453,6 @@ export interface VenueTravelTimeResponse {
   commuteMemberCount: number;
   /** 내 막차 출발 시각 "HH:mm" */
   myLastTrain: string | null;
-  /** 장소 → 내 집 택시비 (원) */
-  myTaxiFare: number | null;
 }
 
 /**
@@ -581,11 +579,22 @@ export interface RouteResponse {
   legs: RouteLegResponse[];
 }
 
+/**
+ * 확정 장소 → 내 집 택시비. 회식이 끝나는 시각에 탄다고 보고 계산한다 (심야 할증 포함, 100원 단위).
+ * KAKAO: 카카오모빌리티 요금(실제 도로·그 시각의 막힘), ESTIMATE: 직선거리로 어림 (화면에 "추정")
+ */
+export interface TaxiFareResponse {
+  fare: number;
+  source: "KAKAO" | "ESTIMATE";
+}
+
 export interface RoutesResponse {
   /** 카카오맵 길찾기 링크 */
   mapUrl: string;
   /** 총 시간 짧은 순 (첫 번째가 최적). 없으면 [] */
   routes: RouteResponse[];
+  /** 집에 가는 길(HOME)만 있다. PLACE이거나 못 받았으면 null (예전 서버는 이 값이 없다) */
+  taxi?: TaxiFareResponse | null;
 }
 
 /**

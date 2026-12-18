@@ -25,6 +25,12 @@ export function routeDirectionNow(room: Room): RouteDirection {
 /** 경로 종류 (전체 / 버스 / 지하철 / 버스+지하철 탭) */
 export type RouteMode = "bus" | "subway" | "mixed";
 
+/** 확정 장소 → 내 집 택시비 (가는 길 API HOME의 taxi). estimate면 직선거리로 어림한 값 */
+export interface TaxiFare {
+  fare: number;
+  estimate: boolean;
+}
+
 /** 노선 모양: 막대 색, 글자 색, 동그라미 안 짧은 이름 */
 export interface TransitLine {
   /** 예) 2호선, 146 */
