@@ -76,12 +76,14 @@ export default function SplashScreen({ leaving, onSkip }: SplashScreenProps) {
           <Image
             src={characterCoderLee}
             alt=""
+            sizes="190px"
             preload
             className="absolute top-0 left-[101px] h-[178px] w-[189.44px] drop-shadow-[0_6px_20px_rgba(40,20,120,0.12)]"
           />
           <Image
             src={characterGeumson}
             alt=""
+            sizes="91px"
             preload
             className="absolute top-[28px] left-[280.4px] h-[150px] w-[90.34px] drop-shadow-[0_6px_20px_rgba(40,20,120,0.12)]"
           />
