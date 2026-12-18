@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { markOnboardingSeen } from "./onboardingSeen";
 import SplashScreen from "./SplashScreen";
 import { onboardingSteps } from "./steps";
 
@@ -38,6 +39,8 @@ export default function Onboarding() {
   }, [phase]);
 
   useEffect(() => {
+    // 온보딩을 연 순간 "이번 방문에 봤다"로 표시 → 홈으로 가도 다시 여기로 오지 않는다
+    markOnboardingSeen();
     router.prefetch(HOME_PATH);
   }, [router]);
 

@@ -13,11 +13,11 @@ import type { Room } from "./types";
  */
 export default function RoomHeader({
   room,
-  onShowLastTrain,
+  onShowRoute,
 }: {
   room: Room;
-  /** 확정 띠의 "막차 보기". 없으면(참여 전) 날짜·장소만 보여준다 */
-  onShowLastTrain?: () => void;
+  /** 확정 띠의 "가는 길". 없으면(참여 전) 날짜·장소만 보여준다 */
+  onShowRoute?: () => void;
 }) {
   const confirmed = room.confirmedInfo;
 
@@ -42,8 +42,8 @@ export default function RoomHeader({
       {confirmed && (
         <button
           type="button"
-          onClick={onShowLastTrain}
-          disabled={!onShowLastTrain}
+          onClick={onShowRoute}
+          disabled={!onShowRoute}
           className="mt-4 flex h-[73px] w-full items-center rounded-xl bg-primary-50 pr-3.5 pl-4 text-left"
         >
           <span className="min-w-0 flex-1">
@@ -54,9 +54,9 @@ export default function RoomHeader({
               {confirmed.placeName}에서 만나요
             </span>
           </span>
-          {onShowLastTrain && (
+          {onShowRoute && (
             <>
-              <span className="ml-3 shrink-0 text-caption text-primary-dark">막차 보기</span>
+              <span className="ml-3 shrink-0 text-caption text-primary-dark">가는 길</span>
               <span className="ml-3.5 flex size-5 shrink-0 items-center justify-center">
                 <Image src={chevronRight} alt="" draggable={false} />
               </span>

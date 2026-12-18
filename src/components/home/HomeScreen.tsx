@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import { DeleteMeetingDialog, LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
 import Toast, { useToast } from "@/components/common/Toast";
+import { useOnboardingSeen } from "@/components/onboarding/onboardingSeen";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import { requestDeleteRoom, requestLeaveRoom } from "@/lib/roomApi";
@@ -27,6 +29,7 @@ const filterTabs: { value: MeetingFilter; label: string }[] = [
 ];
 
 export default function HomeScreen() {
+  const router = useRouter();
   const { state, reload, removeLocal } = useMyMeetings();
   const meetings = state.status === "ready" ? state.meetings : [];
   const [toast, showToast] = useToast();
@@ -78,6 +81,14 @@ export default function HomeScreen() {
       setOpenRowId(null);
     }, REMOVE_ANIMATION_MS);
   };
+
+  // 서비스에 새로 들어왔으면(이번 방문에 온보딩을 안 봤으면) 온보딩부터 보여 준다
+  const onboardingSeen = useOnboardingSeen();
+  useEffect(() => {
+    if (onboardingSeen === false) router.replace("/onboarding");
+  }, [onboardingSeen, router]);
+  // 확인 전이거나 온보딩으로 가는 중에는 홈을 그리지 않는다 (홈이 잠깐 비쳤다 사라지지 않게)
+  if (!onboardingSeen) return null;
 
   // 처음 들어올 때(또는 실패 뒤 다시 시도) 화면 전체 로딩. 당겨서 새로고침할 때는 목록을 그대로 둔다
   if (state.status === "loading") {

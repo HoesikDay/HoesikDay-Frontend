@@ -8,6 +8,20 @@ import type { PlaceCandidate, Room } from "../types";
 /** 가는 길 방향: 회사 → 식당 / 식당 → 집 */
 export type RouteDirection = "place" | "home";
 
+/**
+ * 확정 띠 "가는 길"을 눌렀을 때 먼저 열 방향.
+ * 확정된 날 회식 시작 시각 전이면 식당 가는 길, 그 뒤면 집에 가는 길. 확정 전이면 식당 가는 길.
+ * 지금 시각을 읽으므로 그릴 때가 아니라 누를 때 부른다
+ */
+export function routeDirectionNow(room: Room): RouteDirection {
+  const date = room.confirmedInfo?.date;
+  if (!date) return "place";
+  // "2026-12-24" + 시작 시각(자정부터 몇 분) → 이 기기 시간대 기준 시작 순간
+  const start = new Date(`${date}T00:00:00`);
+  start.setMinutes(room.startMinutes);
+  return Date.now() < start.getTime() ? "place" : "home";
+}
+
 /** 경로 종류 (전체 / 버스 / 지하철 / 버스+지하철 탭) */
 export type RouteMode = "bus" | "subway" | "mixed";
 

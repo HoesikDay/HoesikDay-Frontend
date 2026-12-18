@@ -3,7 +3,6 @@ import type { StaticImageData } from "next/image";
 import mockupLastTrain from "@/assets/images/onboarding/mockup-last-train.png";
 import mockupPlace from "@/assets/images/onboarding/mockup-place.png";
 import mockupSchedule from "@/assets/images/onboarding/mockup-schedule.png";
-import mockupSettle from "@/assets/images/onboarding/mockup-settle.png";
 import notificationConfirmed from "@/assets/images/onboarding/notification-confirmed.png";
 
 export interface OnboardingStep {
@@ -18,7 +17,7 @@ export interface OnboardingStep {
   notification?: StaticImageData;
 }
 
-// Figma 01-02 ~ 01-05
+// Figma 01-02 ~ 01-04
 export const onboardingSteps: OnboardingStep[] = [
   {
     badge: "일정 투표",
@@ -42,11 +41,5 @@ export const onboardingSteps: OnboardingStep[] = [
     mockupAlt: "막차 시간과 택시비를 알려주는 귀가 안내 화면",
     notification: notificationConfirmed,
   },
-  {
-    badge: "번개 N빵",
-    lead: "2차까지 깔끔하게",
-    title: "정산은 1/N로 끝",
-    mockup: mockupSettle,
-    mockupAlt: "1차와 2차 금액을 나눠 보여주는 정산 화면",
-  },
+  // 정산(번개 N빵, Figma 01-05)은 기능이 보류돼 뺐다. 다시 넣을 때 쓰려고 mockup-settle.png는 남겨 둔다
 ];
