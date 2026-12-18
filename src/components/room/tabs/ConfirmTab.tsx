@@ -129,7 +129,8 @@ export default function ConfirmTab({
         </>
       )}
 
-      {isHost(room) && (
+      {/* 지난 회식은 확정을 취소할 수 없다 (이미 끝난 회식을 다시 투표로 돌리지 않는다) */}
+      {isHost(room) && !room.done && (
         <button
           type="button"
           onClick={onCancelConfirm}
