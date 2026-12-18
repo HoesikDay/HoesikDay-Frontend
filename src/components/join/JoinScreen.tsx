@@ -100,9 +100,9 @@ function JoinFlow({
         officeAddressKey: target.addressKey,
         drinks: profile.drinks,
       });
-      // 참여하면 장소 탭부터 (Figma 05-09).
+      // 참여하면 멤버 탭부터 (함께하는 사람부터 보이게. Figma 05-09의 장소 탭에서 바꿈).
       // replace: 참여를 마친 뒤 뒤로가기로 입력 화면에 돌아오지 않게
-      router.replace(`/meetings/${roomId}?tab=place&joined=1`);
+      router.replace(`/meetings/${roomId}?tab=member&joined=1`);
       return true;
     } catch (error) {
       if (isAlreadyJoined(error)) {
