@@ -14,7 +14,6 @@ import { useRoutes } from "../route/useRoutes";
 import {
   bestDate,
   formatDateShort,
-  formatSpan,
   formatWon,
   isHost,
   lastTrainStatus,
@@ -183,7 +182,7 @@ function PlaceRouteRow({
 /**
  * 식당 → 집: 가는 길 화면의 최적 경로 시간 (회사 → 식당과 같은 카카오 기준).
  * 막차가 끊겨도 대중교통 시간을 그대로 보여 준다.
- * 아래 줄: 끝나는 시각부터 내 막차(이동 시간 응답)까지 여유 + 택시비(가는 길 응답의 taxi)
+ * 아래 줄: 내 막차(이동 시간 응답, 끊김·임박은 색으로) + 택시비(가는 길 응답의 taxi)
  */
 function HomeRouteRow({
   room,
@@ -207,7 +206,7 @@ function HomeRouteRow({
       : "막차 시간을 알 수 없어요"
     : lastTrain.kind === "missed"
       ? "막차 끊김"
-      : `막차 ${lastTrainAt} · 여유 ${formatSpan(lastTrain.spare)}`;
+      : `막차 ${lastTrainAt}`;
   // 택시비는 막차 옆에 붙인다 (가는 길 응답, 회식이 끝나는 시각 기준). 못 받았는데 막차가 끊기면 택시를 타야 한다고만
   const taxi = ready?.taxi
     ? `택시 약 ${formatWon(ready.taxi.fare)}${ready.taxi.estimate ? " (추정)" : ""}`
