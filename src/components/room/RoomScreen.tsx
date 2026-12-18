@@ -78,7 +78,9 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   const [toast, showToast] = useToast(notice);
 
   const tabParam = searchParams.get("tab") as RoomTab | null;
-  const tab: RoomTab = tabParam && roomTabs.includes(tabParam) ? tabParam : "member";
+  // ?tab= 이 없으면: 확정된 회식은 확정 탭, 아니면 멤버 탭으로 연다
+  const tab: RoomTab =
+    tabParam && roomTabs.includes(tabParam) ? tabParam : room.confirmed ? "confirm" : "member";
 
   const host = isHost(room);
   const myName = profile.name || "나";
