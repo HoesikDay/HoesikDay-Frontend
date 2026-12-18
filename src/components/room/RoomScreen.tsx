@@ -259,8 +259,11 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   return (
     <main className={`min-h-dvh bg-white ${cta ? "pb-[130px]" : "pb-10"}`}>
       <PageHeader onBack={() => router.push("/")} title={room.name} action={headerAction} />
-      {/* 가는 길: 회식 시작 전이면 식당 가는 길, 시작한 뒤면 집에 가는 길부터 연다 */}
-      <RoomHeader room={room} onShowRoute={() => showRoute(routeDirectionNow(room))} />
+      {/* 가는 길: 회식 시작 전이면 식당 가는 길, 시작한 뒤면 집에 가는 길부터 연다. 지난 회식은 버튼을 숨긴다 */}
+      <RoomHeader
+        room={room}
+        onShowRoute={room.done ? undefined : () => showRoute(routeDirectionNow(room))}
+      />
 
       <RoomTabs
         tabs={tabsOf(room)}

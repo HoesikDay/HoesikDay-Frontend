@@ -13,6 +13,8 @@ export type RoutesState =
   | { status: "loading" }
   /** 서버가 집 정보가 없다고 함 (ROUTE_400_1) → 집 입력 안내 */
   | { status: "needs-home" }
+  /** 지난 회식이라 서버가 가는 길을 찾지 않음 (ROUTE_409_2). 다시 시도해도 같다 */
+  | { status: "done" }
   | { status: "error"; message: string }
   /** routes: 총 시간 짧은 순 (첫 번째가 최적). 없으면 [] */
   | { status: "ready"; routes: TransitRoute[]; mapUrl: string };
@@ -20,6 +22,7 @@ export type RoutesState =
 type Loaded =
   | { key: string; result: "ok"; response: RoutesResponse }
   | { key: string; result: "needs-home" }
+  | { key: string; result: "done" }
   | { key: string; result: "error"; message: string };
 
 /**
@@ -43,10 +46,13 @@ export function useRoutes(room: Room, direction: RouteDirection, home: HomeLocat
       (response) => !ignore && setLoaded({ key, result: "ok", response }),
       (error) => {
         if (ignore) return;
+        const code = error instanceof ApiError ? error.code : null;
         setLoaded(
-          error instanceof ApiError && error.code === "ROUTE_400_1"
+          code === "ROUTE_400_1"
             ? { key, result: "needs-home" }
-            : { key, result: "error", message: errorMessage(error) },
+            : code === "ROUTE_409_2"
+              ? { key, result: "done" }
+              : { key, result: "error", message: errorMessage(error) },
         );
       },
     );
@@ -61,6 +67,7 @@ export function useRoutes(room: Room, direction: RouteDirection, home: HomeLocat
   let state: RoutesState;
   if (!loaded || loaded.key !== key) state = { status: "loading" };
   else if (loaded.result === "needs-home") state = { status: "needs-home" };
+  else if (loaded.result === "done") state = { status: "done" };
   else if (loaded.result === "error") state = { status: "error", message: loaded.message };
   else {
     state = {

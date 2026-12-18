@@ -73,22 +73,18 @@ export default function ConfirmTab({
   }
 
   const { place } = confirmedPlace;
-  // 식당 → 집: 끝나는 시각부터 내 막차(이 장소 → 내 집)까지 여유. 끊기면 택시
+  // 식당 → 집 아래 줄: 끝나는 시각부터 내 막차(이 장소 → 내 집)까지 여유. 끊기면 택시비.
+  // 막차·택시비는 가는 길 API에 없어서 장소 후보 이동 시간 응답 값을 쓴다
   const lastTrain = lastTrainStatus(room, confirmedPlace.lastTrain);
   const homeSub = !home
     ? "집 주소를 알려주시면 막차를 알려드려요"
     : !lastTrain
-      ? "막차 시간을 알 수 없어요"
+      ? room.travel === "loading"
+        ? "막차를 확인하고 있어요"
+        : "막차 시간을 알 수 없어요"
       : lastTrain.kind === "missed"
         ? `막차 끊김 · ${confirmedPlace.taxi ? `택시 약 ${formatWon(confirmedPlace.taxi)}` : "택시를 타야 해요"}`
         : `막차 ${confirmedPlace.lastTrain} · 여유 ${formatSpan(lastTrain.spare)}`;
-  // 막차가 끊기면 택시 시간 (지하철보다 조금 빠르게 잡은 추정치)
-  const homeMinutes =
-    !home || confirmedPlace.myHome === null
-      ? null
-      : lastTrain?.kind === "missed"
-        ? Math.round(confirmedPlace.myHome * 0.9)
-        : confirmedPlace.myHome;
 
   return (
     <div className="px-6 pt-5">
@@ -116,18 +112,22 @@ export default function ConfirmTab({
         </a>
       </div>
 
-      <h2 className="mt-4 text-subtitle font-bold text-gray-900">가는 길</h2>
-      <ul className="mt-[19px] flex flex-col gap-[30px]">
-        <PlaceRouteRow room={room} home={home} onClick={() => onShowRoute("place")} />
-        <RouteRow
-          icon={houseIcon}
-          title="식당 → 집"
-          sub={homeSub}
-          subClass={home && lastTrain ? lastTrainColor[lastTrain.kind] : "text-gray-500"}
-          minutes={homeMinutes}
-          onClick={() => onShowRoute("home")}
-        />
-      </ul>
+      {/* 지난 회식은 서버가 가는 길을 찾지 않는다 (ROUTE_409_2) */}
+      {!room.done && (
+        <>
+          <h2 className="mt-4 text-subtitle font-bold text-gray-900">가는 길</h2>
+          <ul className="mt-[19px] flex flex-col gap-[30px]">
+            <PlaceRouteRow room={room} home={home} onClick={() => onShowRoute("place")} />
+            <HomeRouteRow
+              room={room}
+              home={home}
+              sub={homeSub}
+              subClass={home && lastTrain ? lastTrainColor[lastTrain.kind] : "text-gray-500"}
+              onClick={() => onShowRoute("home")}
+            />
+          </ul>
+        </>
+      )}
 
       {isHost(room) && (
         <button
@@ -192,6 +192,37 @@ function PlaceRouteRow({
   );
 }
 
+/**
+ * 식당 → 집: 가는 길 화면의 최적 경로 시간 (회사 → 식당과 같은 카카오 기준).
+ * 막차가 끊겨도 대중교통 시간을 그대로 보여 주고, 아래 줄(sub)에서 택시비를 알려 준다
+ */
+function HomeRouteRow({
+  room,
+  home,
+  sub,
+  subClass,
+  onClick,
+}: {
+  room: Room;
+  home: HomeLocation | null;
+  sub: string;
+  subClass: string;
+  onClick: () => void;
+}) {
+  const { state } = useRoutes(room, "home", home);
+  const best = home && state.status === "ready" ? state.routes[0] : undefined;
+  return (
+    <RouteRow
+      icon={houseIcon}
+      title="식당 → 집"
+      sub={sub}
+      subClass={subClass}
+      minutes={best?.minutes ?? null}
+      onClick={onClick}
+    />
+  );
+}
+
 function RouteRow({
   icon,
   title,
@@ -204,7 +235,7 @@ function RouteRow({
   title: string;
   sub: string;
   subClass?: string;
-  /** 모르면(집 미입력) null */
+  /** 모르면(집 미입력, 불러오는 중, 경로 없음) null */
   minutes: number | null;
   onClick: () => void;
 }) {

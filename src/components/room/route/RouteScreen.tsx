@@ -183,6 +183,11 @@ function RouteList({
       {state.status === "error" && (
         <RouteMessage message={state.message} action="다시 시도" onAction={retry} />
       )}
+      {state.status === "done" && (
+        <div className="px-6 pt-12 text-center" role="status">
+          <p className="text-sub text-gray-500">지난 회식이라 가는 길을 보여 드리지 않아요</p>
+        </div>
+      )}
       {state.status === "needs-home" && (
         <RouteMessage
           message="집 정보가 있어야 집에 가는 길을 찾을 수 있어요"
