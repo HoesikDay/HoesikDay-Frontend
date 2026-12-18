@@ -20,7 +20,13 @@ import { formatWon, lastTrainStatus } from "../roomLogic";
 import { RoomGate } from "../RoomStatus";
 import type { PlaceCandidate, Room } from "../types";
 import RouteCard from "./RouteCard";
-import { routeEnds, type RouteDirection, type RouteMode, type TransitRoute } from "./routes";
+import {
+  routeEnds,
+  type RouteDirection,
+  type RouteMode,
+  type TaxiFare,
+  type TransitRoute,
+} from "./routes";
 import { useRoutes } from "./useRoutes";
 
 const directionOptions: { value: RouteDirection; label: string }[] = [
@@ -156,8 +162,6 @@ function RouteList({
 
   const ends = routeEnds(room, candidate, direction, home);
   const lastTrain = lastTrainStatus(room, candidate.lastTrain);
-  // 택시비는 집에 가는 길 응답에 같이 온다 (받기 전에는 "택시를 타야 해요")
-  const taxi = state.status === "ready" ? state.taxi : null;
 
   return (
     <>
@@ -170,15 +174,8 @@ function RouteList({
       {/* 막차가 끊기는 시간에 끝나면 택시 안내 (Figma 09-06) */}
       {direction === "home" && lastTrain?.kind === "missed" && (
         <p className="mx-6 mt-3 rounded-xl bg-red-50 px-3.5 py-3 text-label text-red-text">
-          회식이 막차({candidate.lastTrain})보다 늦게 끝나요.{" "}
-          {taxi ? (
-            <>
-              택시 타면 약 <b className="font-bold">{formatWon(taxi.fare)}</b>
-              {taxi.estimate && " (추정)"}
-            </>
-          ) : (
-            "택시를 타야 해요"
-          )}
+          {/* 택시비는 경로 목록 아래에 따로 보여 준다 */}
+          회식이 막차({candidate.lastTrain})보다 늦게 끝나요. 택시를 타야 해요
         </p>
       )}
 
@@ -207,6 +204,7 @@ function RouteList({
           openId={openId ?? state.routes[0]?.id ?? null}
           onExpand={setOpenId}
           lastTrain={direction === "home" ? candidate.lastTrain : null}
+          taxi={state.taxi}
         />
       )}
     </>
@@ -222,6 +220,7 @@ function RouteTabs({
   openId,
   onExpand,
   lastTrain,
+  taxi,
 }: {
   routes: TransitRoute[];
   mapUrl: string;
@@ -231,6 +230,8 @@ function RouteTabs({
   onExpand: (id: string) => void;
   /** 집에 가는 길이면 내 막차 (버스만 타는 경로에는 보여 주지 않는다) */
   lastTrain: string | null;
+  /** 집에 가는 길이면 택시비 (회식이 끝나는 시각 기준, 서버 계산). 없으면 null */
+  taxi: TaxiFare | null;
 }) {
   const shown = mode === "all" ? routes : routes.filter((route) => route.mode === mode);
   const badgeOf = (route: TransitRoute) =>
@@ -287,6 +288,13 @@ function RouteTabs({
             />
           ))}
         </ul>
+      )}
+      {/* 택시비: 막차와 상관없이 집에 가는 길이면 늘 보여 준다 */}
+      {taxi && (
+        <p className="mx-6 mt-4 rounded-xl bg-surface-box px-3.5 py-3 text-label text-gray-700">
+          끝나고 택시 타면 약 <b className="font-bold text-gray-900">{formatWon(taxi.fare)}</b>
+          {taxi.estimate && " (추정)"}
+        </p>
       )}
       <p className="mt-3 text-center text-caption text-gray-500">경로 정보: 카카오 길찾기</p>
 
