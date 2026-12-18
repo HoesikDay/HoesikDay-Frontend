@@ -123,8 +123,10 @@ function busLine(name: string, type: string | null): TransitLine {
       : /광역|직행|좌석|공항/.test(type)
         ? busColors.express
         : busColors.trunk;
-  // 종류(간선·마을 등)는 색으로만 보여 주고 이름에는 붙이지 않는다
-  return { name, short: name, ...color };
+  // 종류(간선·마을 등)는 색으로만 보여 주고 이름에는 붙이지 않는다.
+  // 카카오가 붙이는 운행 조건 괄호도 뺀다 ("8146(평일)" → "8146"). 평일 회식이라 필요 없고 좁은 칸에서 줄이 바뀐다
+  const plain = name.replace(/\s*\(.*\)$/, "") || name;
+  return { name: plain, short: plain, ...color };
 }
 
 function toLine(leg: RouteLegResponse): TransitLine | undefined {
