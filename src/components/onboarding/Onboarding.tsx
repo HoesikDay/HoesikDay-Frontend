@@ -140,11 +140,14 @@ export default function Onboarding() {
 
                 {/* 폰 목업: Figma에서 보이던 영역(390×544)만 보여주고 아래는 자른다 */}
                 <div className="relative mt-7 aspect-[390/544] w-[390px] max-w-full overflow-hidden">
+                  {/* 첫 장은 먼저(preload), 나머지 장은 첫 장 다음에 받는다(fetchPriority low) */}
                   <Image
                     src={item.mockup}
                     alt={item.mockupAlt}
                     sizes="390px"
-                    loading="eager"
+                    {...(index === 0
+                      ? { preload: true }
+                      : { loading: "eager" as const, fetchPriority: "low" as const })}
                     className="h-auto w-full"
                   />
                   {item.notification && (
@@ -154,6 +157,7 @@ export default function Onboarding() {
                       alt="알림: 12월 팀 송년회 확정"
                       sizes="370px"
                       loading="eager"
+                      fetchPriority="low"
                       className={`absolute top-[4.78%] left-[2.56%] h-auto w-[94.87%] ${
                         isActive ? "animate-noti-in" : ""
                       }`}
