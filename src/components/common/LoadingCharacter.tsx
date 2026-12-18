@@ -62,7 +62,7 @@ export default function LoadingCharacter({
           <Image
             src={characterImage}
             alt=""
-            priority
+            loading="eager"
             draggable={false}
             className="h-[158px] w-auto"
           />

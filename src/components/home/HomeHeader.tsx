@@ -9,7 +9,7 @@ export default function HomeHeader() {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-white/96 pt-1.5 pr-[25px] pl-[22px] backdrop-blur-[10px]">
       <h1>
-        <Image src={logo} alt="회식날" priority draggable={false} />
+        <Image src={logo} alt="회식날" loading="eager" draggable={false} />
       </h1>
       <Link href="/me" aria-label="내 정보">
         <Image src={userCircle} alt="" draggable={false} />
