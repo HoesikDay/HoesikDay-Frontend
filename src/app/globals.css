@@ -84,8 +84,8 @@
 
   /* ── 글꼴 ───────────────────────────── */
   --font-sans:
-    var(--font-pretendard), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    "Noto Sans KR", system-ui, sans-serif;
+    "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR",
+    system-ui, sans-serif;
 
   /* ── 타이포그래피 ───────────────────── */
   /* 제목은 굵기까지 고정, 나머지는 크기만 정하고 font-bold / font-medium 등으로 굵기를 고른다. */

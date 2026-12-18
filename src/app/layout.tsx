@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import KakaoInAppEscape from "@/components/common/KakaoInAppEscape";
 import PushResync from "@/components/common/PushResync";
+// Pretendard를 글자 묶음(92개)으로 나눈 판. 화면에 나온 글자가 든 묶음만 받는다 (통째로 받으면 2MB)
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
-
-const pretendard = localFont({
-  src: "../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",
-  display: "swap",
-  weight: "45 920",
-  variable: "--font-pretendard",
-});
 
 export const metadata: Metadata = {
   title: "회식날",
@@ -20,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={pretendard.variable}>
+    <html lang="ko">
       <head>
         <KakaoInAppEscape />
       </head>
