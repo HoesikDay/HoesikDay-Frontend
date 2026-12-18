@@ -59,21 +59,40 @@ export function forgetRoom(id: string) {
 }
 
 /**
- * 회식방 하나를 통째로 받는다: 회식 정보·날짜 후보·장소 후보·이동 시간·추천 동네.
- * 이동 시간·추천 동네는 못 받아도 방은 돌려준다 (시간 칸이 비고, 추천 칸이 숨는다)
+ * 회식방 하나를 받는다: 회식 정보·날짜 후보·장소 후보·추천 동네.
+ * 추천 동네는 못 받아도 방은 돌려준다 (추천 칸이 숨는다).
+ * 이동 시간은 기다리지 않는다: 서버가 카카오를 부르면 몇 초 걸려서, 방을 띄운 뒤 refreshTravelTimes로 받는다.
+ * 전에 받아 둔 방이 있으면 그 이동 시간을 새 이동 시간이 올 때까지 그대로 보여 준다
  */
 export async function fetchRoom(roomId: number): Promise<Room> {
-  const [detail, dates, venues, travel, areas] = await Promise.all([
+  const [detail, dates, venues, areas] = await Promise.all([
     getRoomDetail(roomId),
     getDateOptions(roomId),
     getVenueCandidates(roomId),
-    getVenueTravelTimes(roomId).catch(() => null),
     getAreas(roomId).catch(() => null),
   ]);
-  let room = withVenueCandidates(withDateOptions(toRoom(detail), dates), venues);
-  if (travel) room = withTravelTimes(room, travel.candidates);
+  const before = currentRoom(String(roomId));
+  let room = toRoom(detail);
+  // 장소 후보를 넣을 때 같은 후보의 예전 이동 시간을 옮겨 담는다 (withVenueCandidates)
+  if (before) room = { ...room, places: before.places, travel: before.travel };
+  room = withVenueCandidates(withDateOptions(room, dates), venues);
   if (areas) room = withAreas(room, areas);
   return room;
+}
+
+/**
+ * 이동 시간·내 막차·택시비를 다시 받는다. 후보가 늘었거나 참석자·집·회사가 바뀌면 달라진다.
+ * 못 받아도 에러를 던지지 않는다: 받던 중이었으면 "못 받음"으로, 전에 받은 시간이 있으면 그대로 둔다
+ */
+export async function refreshTravelTimes(roomId: string) {
+  try {
+    const response = await getVenueTravelTimes(Number(roomId));
+    const room = currentRoom(roomId);
+    if (room) saveRoom(withTravelTimes(room, response));
+  } catch {
+    const room = currentRoom(roomId);
+    if (room?.travel === "loading") saveRoom({ ...room, travel: "failed" });
+  }
 }
 
 export type RoomLoadState =
@@ -109,6 +128,8 @@ export function useRoom(id: string) {
         cache.set(id, room);
         notify();
         setSettled(true);
+        // 방을 띄운 뒤 이동 시간을 받는다
+        if (room) void refreshTravelTimes(id);
       },
       (loadError) => {
         if (ignore) return;

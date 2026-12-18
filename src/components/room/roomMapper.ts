@@ -11,6 +11,7 @@ import type {
   VenueCandidateResponse,
   VenueCandidatesResponse,
   VenueTravelTimeResponse,
+  VenueTravelTimesResponse,
   RoomDetail,
   RoomMemberResponse,
   VoterResponse,
@@ -119,6 +120,9 @@ export function toRoom(detail: RoomDetail): Room {
     places: [],
     placeRules: { canAdd: false, canVote: false },
     areas: null,
+    // 이동 시간은 회식방을 띄운 뒤 따로 받는다 (withTravelTimes)
+    travel: "loading",
+    done: detail.progress === "DONE",
     confirmed,
     confirmedInfo:
       detail.confirmedDate && detail.confirmedPlaceName
@@ -139,6 +143,7 @@ export function applyDetail(room: Room, detail: RoomDetail): Room {
     places: room.places,
     placeRules: room.placeRules,
     areas: room.areas,
+    travel: room.travel,
   };
 }
 
@@ -256,10 +261,11 @@ export function withVenueCandidates(room: Room, response: VenueCandidatesRespons
 }
 
 /** 후보별 이동 시간·내 막차·택시비를 방의 장소 후보에 합친다 */
-export function withTravelTimes(room: Room, travels: VenueTravelTimeResponse[]): Room {
-  const byId = new Map(travels.map((travel) => [String(travel.candidateId), travel]));
+export function withTravelTimes(room: Room, response: VenueTravelTimesResponse): Room {
+  const byId = new Map(response.candidates.map((travel) => [String(travel.candidateId), travel]));
   return {
     ...room,
+    travel: response.source === "KAKAO" ? "kakao" : "estimate",
     places: room.places.map((place) => {
       const travel = byId.get(place.id);
       return { ...place, ...(travel ? toTravel(travel) : unknownTravel) };

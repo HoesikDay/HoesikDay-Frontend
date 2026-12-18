@@ -70,8 +70,8 @@ export interface PlaceCandidate {
   /** 1인 금액 (원). 모르면 null */
   price: number | null;
   /**
-   * 이동 시간 (분): 회사에서 / 내 귀가 / 귀가 평균 / 최장. 역 사이 지하철 시간만 센 추정치.
-   * 계산할 수 없거나(집·역 정보 없음) 아직 못 받았으면 null
+   * 이동 시간 (분): 회사에서 / 내 귀가 / 귀가 평균 / 최장. 계산 방법은 Room.travel.
+   * 계산할 수 없거나(집·위치 정보 없음, 경로 없음) 아직 못 받았으면 null
    */
   fromOffice: number | null;
   myHome: number | null;
@@ -153,6 +153,10 @@ export interface Room {
   places: PlaceCandidate[];
   placeRules: PlaceRules;
   areas: Areas;
+  /** 장소 후보 이동 시간 상태 (후보마다 따로가 아니라 한 번에 받는다) */
+  travel: TravelState;
+  /** 회식 날짜가 지났다 (서버 progress DONE). 가는 길을 찾지 않는다 */
+  done: boolean;
   /** 확정됐으면 고른 날짜·장소 id */
   confirmed: { dateId: string; placeId: string } | null;
   /** 확정된 날짜("2026-12-18")와 장소 이름. 윗부분 확정 띠에 쓴다 (날짜·장소 후보를 몰라도 보여 줄 수 있게) */
@@ -160,3 +164,12 @@ export interface Room {
 }
 
 export type RoomTab = "member" | "date" | "place" | "confirm";
+
+/**
+ * 장소 후보 이동 시간 상태
+ * - kakao: 카카오 대중교통 가장 빠른 경로 (걷기·버스 포함, 기다리는 시간 제외)
+ * - estimate: 서버 추정 (역 사이 지하철 시간만, 실제보다 짧다). 화면에 "추정"을 표시한다
+ * - loading: 받는 중 (회식방은 먼저 띄우고 이동 시간은 뒤에서 받는다)
+ * - failed: 못 받음
+ */
+export type TravelState = "kakao" | "estimate" | "loading" | "failed";

@@ -9,16 +9,24 @@ import thumbIcon from "@/assets/images/icons/thumb.png";
 import Tag from "@/components/common/Tag";
 
 import { formatWon, sortPlaces, type PlaceSort } from "../roomLogic";
-import type { AreaRecommendation, Areas, PlaceCandidate, Room, Voter } from "../types";
+import type { AreaRecommendation, Areas, PlaceCandidate, Room, TravelState, Voter } from "../types";
 
 const sortOptions: { value: PlaceSort; label: string }[] = [
   { value: "votes", label: "투표순" },
   { value: "home", label: "귀가 편한 순" },
 ];
 
+/** 후보 목록 아래 안내: 이동 시간을 어떻게 계산했는지 (서버 source). 추정이면 "추정"을 밝힌다 */
+const travelNotice: Record<TravelState, string> = {
+  kakao: "경로 정보: 카카오 길찾기 · 걷기·버스를 넣고 기다리는 시간은 빼고 계산해요",
+  estimate: "추정 · 역 사이 지하철 시간만 계산해서 실제보다 짧을 수 있어요",
+  loading: "이동 시간을 계산하고 있어요",
+  failed: "이동 시간을 불러오지 못했어요",
+};
+
 /**
  * 장소 탭 (Figma 06-05, 07-03, 06B-03, 07-06, 07N-02·04).
- * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 추정치 안내.
+ * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 이동 시간 출처 안내 (카카오 길찾기 / 추정).
  * 추천 동네는 GET /api/rooms/{roomId}/areas (서버가 최대 5곳, 옆으로 밀어서 본다)
  * 후보·투표는 GET /api/rooms/{roomId}/venue-candidates, 시간·택시비는 .../travel-times 값으로 그린다
  * - 추가: 공식 = 방장만 (참석자에게 "장소 후보는 방장이 올려요" 안내), 번개 = 누구나 ("○○님이 추가" 표시)
@@ -112,9 +120,7 @@ export default function PlacesTab({
               />
             ))}
           </ul>
-          <p className="mt-4 px-6 text-caption text-gray-500">
-            이동 시간·택시비는 역 사이 거리로 계산한 추정치예요
-          </p>
+          <p className="mt-4 px-6 text-caption text-gray-500">{travelNotice[room.travel]}</p>
         </>
       )}
     </div>
@@ -250,11 +256,18 @@ function PlaceCard({
         {stats.map((stat) => (
           <div key={stat.label}>
             <dt className="text-tiny text-gray-500">{stat.label}</dt>
-            {/* 계산할 수 없으면(집·역 정보 없음) "-" */}
+            {/* 받는 중이면 회색 막대, 계산할 수 없으면(집·위치 정보 없음, 경로 없음) "-" */}
             <dd
               className={`text-heading font-bold ${stat.highlight ? "text-primary" : "text-gray-900"}`}
             >
-              {stat.value === null ? "-" : `${stat.value}분`}
+              {stat.value !== null ? (
+                `${stat.value}분`
+              ) : room.travel === "loading" ? (
+                // 받는 중: 숫자 자리에 회색 막대
+                <span className="inline-block h-5 w-9 animate-pulse rounded-sm bg-gray-200 align-middle" />
+              ) : (
+                "-"
+              )}
             </dd>
           </div>
         ))}

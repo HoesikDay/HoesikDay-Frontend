@@ -49,6 +49,7 @@ async function refreshDetail(roomId: string) {
 async function reloadRoom(roomId: string) {
   try {
     saveRoom(await fetchRoom(Number(roomId)));
+    await refreshTravelTimes(roomId);
   } catch (error) {
     if (isRoomNotFound(error)) forgetRoom(roomId);
   }
