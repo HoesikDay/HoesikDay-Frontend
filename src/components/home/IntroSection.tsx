@@ -10,7 +10,7 @@ export default function IntroSection() {
           <br />
           <span className="text-primary">링크 하나로</span> 정해요
         </h2>
-        <p className="mt-[7px] text-sub text-gray-600">날짜·장소 투표부터 막차·택시비, N빵까지</p>
+        <p className="mt-[7px] text-sub text-gray-600">날짜·장소 투표부터 막차·택시비까지</p>
         <Link
           href="/onboarding"
           className="mt-3.5 inline-flex h-8 items-center rounded-sm bg-primary-50 px-[14px] text-caption font-bold text-primary-dark"
