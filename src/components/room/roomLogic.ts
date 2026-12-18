@@ -65,12 +65,15 @@ export type PlaceSort = "votes" | "home";
 
 /**
  * 투표순: 서버 순서 그대로 (표 많은 순 → 먼저 올린 순)
- * 귀가 편한 순: 귀가 평균이 짧은 순. 계산할 수 없는 후보는 맨 뒤
+ * 귀가 편한 순: 내 귀가 시간이 짧은 순. 같으면 귀가 평균이 짧은 순.
+ * 시간을 모르는 후보(집 정보가 없거나 계산 못 함)는 맨 뒤
  */
 export function sortPlaces(places: PlaceCandidate[], sort: PlaceSort) {
   if (sort === "votes") return places;
-  const home = (place: PlaceCandidate) => place.avgHome ?? Infinity;
-  return [...places].sort((a, b) => home(a) - home(b));
+  // 짧은 쪽이 앞(음수). 모르는 값(null)은 뒤로, 둘 다 모르면 같다(0)
+  const compare = (a: number | null, b: number | null) =>
+    a === b ? 0 : a === null ? 1 : b === null ? -1 : a - b;
+  return [...places].sort((a, b) => compare(a.myHome, b.myHome) || compare(a.avgHome, b.avgHome));
 }
 
 /** 표를 가장 많이 받은 장소 (같으면 먼저 올린 것). 아무도 투표 안 했으면 없음 */
