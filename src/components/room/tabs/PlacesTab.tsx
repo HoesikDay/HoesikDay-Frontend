@@ -285,12 +285,6 @@ function PlaceCard({
         ))}
       </dl>
 
-      {candidate.taxi !== null && (
-        <p className="mt-2 px-0.5 text-caption text-gray-500">
-          끝나고 택시 타면 약 <b className="font-bold text-gray-800">{formatWon(candidate.taxi)}</b>
-        </p>
-      )}
-
       {(candidate.voters.length > 0 || onDelete) && (
         <div className="mt-2.5 flex items-start">
           <div className="flex flex-1 flex-wrap gap-1.5">

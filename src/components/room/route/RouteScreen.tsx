@@ -156,6 +156,8 @@ function RouteList({
 
   const ends = routeEnds(room, candidate, direction, home);
   const lastTrain = lastTrainStatus(room, candidate.lastTrain);
+  // 택시비는 집에 가는 길 응답에 같이 온다 (받기 전에는 "택시를 타야 해요")
+  const taxi = state.status === "ready" ? state.taxi : null;
 
   return (
     <>
@@ -169,9 +171,10 @@ function RouteList({
       {direction === "home" && lastTrain?.kind === "missed" && (
         <p className="mx-6 mt-3 rounded-xl bg-red-50 px-3.5 py-3 text-label text-red-text">
           회식이 막차({candidate.lastTrain})보다 늦게 끝나요.{" "}
-          {candidate.taxi ? (
+          {taxi ? (
             <>
-              택시 타면 약 <b className="font-bold">{formatWon(candidate.taxi)}</b>
+              택시 타면 약 <b className="font-bold">{formatWon(taxi.fare)}</b>
+              {taxi.estimate && " (추정)"}
             </>
           ) : (
             "택시를 타야 해요"
