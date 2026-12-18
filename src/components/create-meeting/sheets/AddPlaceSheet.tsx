@@ -121,7 +121,7 @@ export default function AddPlaceSheet({
                   }}
                   className="block h-14 w-full border-b border-gray-100 px-1.5 text-left text-body font-bold text-gray-900"
                 >
-                  <HighlightText text={stationLabel(station)} query={stationQuery} />
+                  <HighlightText text={stationLabel(station)} query={stationQuery} hangul />
                   {/* 서울이 아닌 역만 지역을 붙인다 (같은 이름의 역 구분) */}
                   {station.region !== "SEOUL" && (
                     <span className="ml-1 text-caption font-normal text-gray-400">
