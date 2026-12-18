@@ -6,13 +6,12 @@ import {
   deleteVenueCandidate,
   getAreas,
   getVenueCandidates,
-  getVenueTravelTimes,
   voteVenueCandidate,
   type VenueCandidatesResponse,
 } from "@/lib/roomApi";
 
-import { withAreas, withTravelTimes, withVenueCandidates } from "./roomMapper";
-import { currentRoom, saveRoom } from "./roomStore";
+import { withAreas, withVenueCandidates } from "./roomMapper";
+import { currentRoom, refreshTravelTimes, saveRoom } from "./roomStore";
 import type { Room } from "./types";
 
 /**
@@ -25,19 +24,8 @@ function apply(room: Room, response: VenueCandidatesResponse) {
   saveRoom(withVenueCandidates(currentRoom(room.id) ?? room, response));
 }
 
-/**
- * 이동 시간·내 막차·택시비를 다시 받는다. 후보가 늘었거나 참석자·집이 바뀌면 달라진다.
- * 못 받아도 에러를 던지지 않는다 (시간 칸만 비어 있고, 다음에 들어올 때 맞춰진다)
- */
-export async function refreshTravelTimes(roomId: string) {
-  try {
-    const { candidates } = await getVenueTravelTimes(Number(roomId));
-    const room = currentRoom(roomId);
-    if (room) saveRoom(withTravelTimes(room, candidates));
-  } catch {
-    // 무시
-  }
-}
+// 이동 시간 다시 받기는 회식방 불러오기와 같이 쓰여서 roomStore에 있다
+export { refreshTravelTimes };
 
 /**
  * 추천 동네를 다시 받는다. 참석자·집·회사가 바뀌면 달라진다.

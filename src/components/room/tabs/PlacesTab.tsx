@@ -9,7 +9,7 @@ import thumbIcon from "@/assets/images/icons/thumb.png";
 import Tag from "@/components/common/Tag";
 
 import { formatWon, sortPlaces, type PlaceSort } from "../roomLogic";
-import type { AreaRecommendation, Areas, PlaceCandidate, Room, Voter } from "../types";
+import type { AreaRecommendation, Areas, PlaceCandidate, Room, TravelState, Voter } from "../types";
 
 const sortOptions: { value: PlaceSort; label: string }[] = [
   { value: "votes", label: "투표순" },
@@ -17,8 +17,27 @@ const sortOptions: { value: PlaceSort; label: string }[] = [
 ];
 
 /**
+ * 후보 목록 아래 안내. 카카오 시간이면 따로 알리지 않고, 추정이면 실제보다 짧을 수 있다고 밝힌다.
+ * 추정은 확정된 회식이 대부분이고, 확정 전이어도 카카오 한도·장애 때 온다
+ */
+function travelNotice(travel: TravelState, confirmed: boolean) {
+  switch (travel) {
+    case "kakao":
+      return null;
+    case "estimate":
+      return confirmed
+        ? "확정된 회식은 추정 시간이라 실제보다 짧을 수 있어요"
+        : "지금은 추정 시간이라 실제보다 짧을 수 있어요";
+    case "loading":
+      return "이동 시간을 계산하고 있어요";
+    case "failed":
+      return "이동 시간을 불러오지 못했어요";
+  }
+}
+
+/**
  * 장소 탭 (Figma 06-05, 07-03, 06B-03, 07-06, 07N-02·04).
- * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 추정치 안내.
+ * 추천 동네 → 후보 목록 (투표순 / 귀가 편한 순) → 이동 시간 안내 (추정·받는 중·못 받음일 때만).
  * 추천 동네는 GET /api/rooms/{roomId}/areas (서버가 최대 5곳, 옆으로 밀어서 본다)
  * 후보·투표는 GET /api/rooms/{roomId}/venue-candidates, 시간·택시비는 .../travel-times 값으로 그린다
  * - 추가: 공식 = 방장만 (참석자에게 "장소 후보는 방장이 올려요" 안내), 번개 = 누구나 ("○○님이 추가" 표시)
@@ -42,6 +61,7 @@ export default function PlacesTab({
   const [sort, setSort] = useState<PlaceSort>("votes");
   const places = sortPlaces(room.places, sort);
   const topVotes = Math.max(0, ...room.places.map((place) => place.voteCount));
+  const notice = travelNotice(room.travel, Boolean(room.confirmed));
 
   return (
     <div className="pt-[25px]">
@@ -112,9 +132,7 @@ export default function PlacesTab({
               />
             ))}
           </ul>
-          <p className="mt-4 px-6 text-caption text-gray-500">
-            이동 시간·택시비는 역 사이 거리로 계산한 추정치예요
-          </p>
+          {notice && <p className="mt-4 px-6 text-caption text-gray-500">{notice}</p>}
         </>
       )}
     </div>
@@ -250,11 +268,18 @@ function PlaceCard({
         {stats.map((stat) => (
           <div key={stat.label}>
             <dt className="text-tiny text-gray-500">{stat.label}</dt>
-            {/* 계산할 수 없으면(집·역 정보 없음) "-" */}
+            {/* 받는 중이면 회색 막대, 계산할 수 없으면(집·위치 정보 없음, 경로 없음) "-" */}
             <dd
               className={`text-heading font-bold ${stat.highlight ? "text-primary" : "text-gray-900"}`}
             >
-              {stat.value === null ? "-" : `${stat.value}분`}
+              {stat.value !== null ? (
+                `${stat.value}분`
+              ) : room.travel === "loading" ? (
+                // 받는 중: 숫자 자리에 회색 막대
+                <span className="inline-block h-5 w-9 animate-pulse rounded-sm bg-gray-200 align-middle" />
+              ) : (
+                "-"
+              )}
             </dd>
           </div>
         ))}

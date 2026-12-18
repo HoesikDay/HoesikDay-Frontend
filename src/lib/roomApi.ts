@@ -438,7 +438,7 @@ export function cancelVenueVote(roomId: number, candidateId: number) {
   );
 }
 
-/** 장소 후보 하나의 이동 시간(분)·내 막차·택시비. 계산할 수 없는 값은 null (역 사이 지하철 시간만 센 추정치) */
+/** 장소 후보 하나의 이동 시간(분)·내 막차·택시비. 계산할 수 없는 값은 null (계산 방법은 응답의 source) */
 export interface VenueTravelTimeResponse {
   candidateId: number;
   /** 회사 → 장소 */
@@ -457,11 +457,24 @@ export interface VenueTravelTimeResponse {
   myTaxiFare: number | null;
 }
 
-/** 장소 후보별 이동 시간. 장소 후보 목록과 candidateId로 합친다 */
+/**
+ * 이동 시간 출처. 한 응답의 후보는 모두 같다.
+ * - KAKAO: 카카오 대중교통 가장 빠른 경로 (걷기·버스 포함, 기다리는 시간 제외). 확정 전 회식
+ * - ESTIMATE: 서버 추정 (역 사이 지하철 시간만, 실제보다 짧다). 확정된 회식, 카카오 한도·장애 때
+ */
+export type TravelTimeSource = "KAKAO" | "ESTIMATE";
+
+export interface VenueTravelTimesResponse {
+  source: TravelTimeSource;
+  candidates: VenueTravelTimeResponse[];
+}
+
+/**
+ * 장소 후보별 이동 시간. 장소 후보 목록과 candidateId로 합친다.
+ * 확정 전 회식은 서버가 카카오를 불러서 몇 초 걸릴 수 있다 (카카오가 10초 넘게 늦으면 추정으로 온다)
+ */
 export function getVenueTravelTimes(roomId: number) {
-  return api<{ candidates: VenueTravelTimeResponse[] }>(
-    `/api/rooms/${roomId}/venue-candidates/travel-times`,
-  );
+  return api<VenueTravelTimesResponse>(`/api/rooms/${roomId}/venue-candidates/travel-times`);
 }
 
 /* ── 추천 동네 ── */
@@ -575,7 +588,8 @@ export interface RoutesResponse {
 /**
  * 가는 길 (카카오 대중교통 길찾기, 부르는 시점 기준).
  * PLACE = 내 출발 회사 → 확정 장소, HOME = 확정 장소 → 내 집.
- * 확정 전 409 ROUTE_409, 집 없음 400 ROUTE_400_1, 위치 모름 400 ROUTE_400_2, 카카오 장애 503 ROUTE_503
+ * 확정 전 409 ROUTE_409, 지난 회식 409 ROUTE_409_2, 집 없음 400 ROUTE_400_1, 위치 모름 400 ROUTE_400_2,
+ * 카카오 장애·오늘 한도 초과 503 ROUTE_503
  */
 export function getRoutes(roomId: number, to: "PLACE" | "HOME") {
   return api<RoutesResponse>(`/api/rooms/${roomId}/routes?to=${to}`);
