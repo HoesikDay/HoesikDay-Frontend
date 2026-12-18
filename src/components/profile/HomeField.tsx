@@ -222,7 +222,7 @@ function StationSearch({
                     isPicked ? "text-primary" : "text-gray-900"
                   }`}
                 >
-                  <HighlightText text={stationLabel(station)} query={keyword} />
+                  <HighlightText text={stationLabel(station)} query={keyword} hangul />
                   {/* 서울이 아닌 역만 지역을 붙인다 (같은 이름의 역 구분) */}
                   {station.region !== "SEOUL" && (
                     <span className="ml-1 text-caption font-normal text-gray-400">
