@@ -471,10 +471,13 @@ export interface VenueTravelTimesResponse {
 
 /**
  * 장소 후보별 이동 시간. 장소 후보 목록과 candidateId로 합친다.
- * 확정 전 회식은 서버가 카카오를 불러서 몇 초 걸릴 수 있다 (카카오가 10초 넘게 늦으면 추정으로 온다)
+ * 확정 전 회식은 서버가 카카오를 불러서 몇 초 걸릴 수 있다 (카카오가 10초 넘게 늦으면 추정으로 온다).
+ * 그래서 시간 제한을 기본(10초)보다 길게 둔다: 서버가 추정으로 바꿔 답하기 전에 끊지 않게
  */
 export function getVenueTravelTimes(roomId: number) {
-  return api<VenueTravelTimesResponse>(`/api/rooms/${roomId}/venue-candidates/travel-times`);
+  return api<VenueTravelTimesResponse>(`/api/rooms/${roomId}/venue-candidates/travel-times`, {
+    timeoutMs: 15_000,
+  });
 }
 
 /* ── 추천 동네 ── */
