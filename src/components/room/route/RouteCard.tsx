@@ -82,14 +82,15 @@ export default function RouteCard({
         <div className="-mt-1 px-6 pb-5">
           {board && (
             <div className="grid grid-cols-[92px_1fr] gap-y-[11px]">
-              {/* 위쪽 맞춤: 동그라미·노선 이름·역 이름 윗선이 같게 (Figma 09-02). 긴 노선 이름은 줄을 바꾼다 */}
-              <p className="flex items-start gap-[5px] pt-px pr-2 text-caption font-bold">
+              {/* 동그라미 가운데에 노선 이름·역 이름 글씨 가운데를 맞춘다 (Figma 09-02).
+                  글꼴 탓에 글씨가 1px 위로 떠 보여, 글씨는 두고 동그라미만 1px 올린다. 긴 노선 이름은 줄을 바꾼다 */}
+              <p className="flex items-start gap-[5px] pr-2 text-caption font-bold">
                 <span
                   className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] leading-none font-bold text-white ${board.line.bg}`}
                 >
                   {board.line.short.length > 2 ? "" : board.line.short}
                 </span>
-                <span className={`min-w-0 leading-5 break-all ${board.line.text}`}>
+                <span className={`min-w-0 pt-px leading-5 break-all ${board.line.text}`}>
                   {board.line.name}
                 </span>
               </p>
