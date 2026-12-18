@@ -13,7 +13,7 @@ export type RouteMode = "bus" | "subway" | "mixed";
 
 /** 노선 모양: 막대 색, 글자 색, 동그라미 안 짧은 이름 */
 export interface TransitLine {
-  /** 예) 2호선, 간선 146 */
+  /** 예) 2호선, 146 */
   name: string;
   /** 동그라미 안 글자 (2글자까지만 보인다). 예) 2, 신 */
   short: string;
@@ -103,7 +103,8 @@ function busLine(name: string, type: string | null): TransitLine {
       : /광역|직행|좌석|공항/.test(type)
         ? busColors.express
         : busColors.trunk;
-  return { name: type ? `${type} ${name}` : name, short: name, ...color };
+  // 종류(간선·마을 등)는 색으로만 보여 주고 이름에는 붙이지 않는다
+  return { name, short: name, ...color };
 }
 
 function toLine(leg: RouteLegResponse): TransitLine | undefined {
