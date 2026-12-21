@@ -29,7 +29,7 @@ export default function LoadError({
       <Image src={pigCryingImage} alt="" draggable={false} className="h-auto w-[88px]" />
       <Heading className="mt-6 text-subtitle font-bold text-gray-800">{title}</Heading>
       <p className="mt-2.5 text-body text-gray-500">{message}</p>
-      <SmallButton onClick={onRetry} className="mt-6">
+      <SmallButton onClick={onRetry} className="mt-5">
         다시 시도
       </SmallButton>
     </div>
