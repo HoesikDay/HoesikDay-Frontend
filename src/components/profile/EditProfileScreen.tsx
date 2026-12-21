@@ -84,7 +84,7 @@ export default function EditProfileScreen({
 
       <div className="mt-[3px] h-3 bg-gray-100" />
 
-      <div className="px-6 pt-1">
+      <div className="px-6 pt-1 pb-4">
         <EditRow
           label="못 먹는 음식"
           value={formatDislikes(profile)}
@@ -96,7 +96,7 @@ export default function EditProfileScreen({
             onChange={(drinks) => setProfile({ ...profile, drinks })}
           />
         </div>
-        <p className="mt-[30px] text-caption text-gray-500">
+        <p className="mt-5 text-caption text-gray-500">
           못 먹는 음식과 술 여부는 멤버들에게 보여요
         </p>
       </div>
