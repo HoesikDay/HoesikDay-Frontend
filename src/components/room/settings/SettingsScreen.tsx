@@ -1,77 +1,29 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import ChangeButton from "@/components/common/ChangeButton";
 import { DeleteMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Switch from "@/components/common/Switch";
 import Toast, { useToast } from "@/components/common/Toast";
-import TimeWheelSheet from "@/components/create-meeting/sheets/TimeWheelSheet";
 import {
   durationOptions,
   endTimeLabel,
   formatKoreanTime,
 } from "@/components/create-meeting/format";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
-import { getInvitePreview, requestDeleteRoom } from "@/lib/roomApi";
+import { requestDeleteRoom } from "@/lib/roomApi";
 import { addressDetail, type Address } from "@/types/location";
 
 import { formatWon, isHost } from "../roomLogic";
 import { RoomGate, RoomLoading } from "../RoomStatus";
 import { forgetRoom } from "../roomStore";
 import type { Room } from "../types";
-import BudgetSheet from "./sheets/BudgetSheet";
-import DurationSheet from "./sheets/DurationSheet";
-import OfficeAddressSheet from "./sheets/OfficeAddressSheet";
-import RoomNameSheet from "./sheets/RoomNameSheet";
+import { Divider, SettingRow } from "./SettingRow";
+import SettingsSheets, { type SettingsSheetName } from "./SettingsSheets";
 import { updateRoomSettings, type RoomSettingsChange } from "./settingsActions";
-
-type SheetName = "name" | "office" | "time" | "duration" | "budget";
-
-/** 회식 회사 (설정 화면에 보여 줄 값) */
-interface RoomOffice {
-  roadAddress: string;
-  /** 예전 데이터면 null */
-  addressKey: string | null;
-  /** 주소 아래 작은 줄 */
-  detail: string;
-}
-
-/**
- * 회식 회사 불러오기. 회식 상세에는 "내" 출발 회사만 있고 회식 회사가 없어서,
- * 초대 미리보기(GET /api/rooms/invite/{code})의 방장 회사(= 회식 회사)를 쓴다.
- * 못 받으면 내 출발 회사를 보여 준다 (보통 같다). 받기 전에는 null
- */
-function useRoomOffice(room: Room) {
-  const [office, setOffice] = useState<RoomOffice | null>(null);
-  useEffect(() => {
-    let ignore = false;
-    getInvitePreview(room.code).then(
-      (preview) =>
-        !ignore &&
-        setOffice({
-          roadAddress: preview.hostOfficeRoadAddress,
-          addressKey: preview.hostOfficeAddressKey,
-          detail: preview.hostOfficeArea,
-        }),
-      () =>
-        !ignore &&
-        setOffice({
-          roadAddress: room.office.roadAddress,
-          addressKey: room.office.addressKey || null,
-          detail: addressDetail(room.office),
-        }),
-    );
-    return () => {
-      ignore = true;
-    };
-    // 처음 한 번만 받는다. 바꾸면 고른 주소로 바로 바꿔 넣는다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.code]);
-  return [office, setOffice] as const;
-}
+import { useRoomOffice } from "./useRoomOffice";
 
 /**
  * /meetings/[id]/settings — 회식 설정 (Figma 11-01 공식, 11-09 번개). 방장만 들어온다.
@@ -99,7 +51,7 @@ function BackToRoom({ roomId }: { roomId: string }) {
 
 function SettingsView({ room }: { room: Room }) {
   const router = useRouter();
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [sheet, setSheet] = useState<SettingsSheetName | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [toast, showToast] = useToast();
   const [office, setOffice] = useRoomOffice(room);
@@ -238,77 +190,16 @@ function SettingsView({ room }: { room: Room }) {
         </p>
       </div>
 
-      {sheet === "name" && (
-        <RoomNameSheet
-          initial={room.name}
-          onClose={closeSheet}
-          onConfirm={(name) => update({ name })}
-        />
-      )}
-      {sheet === "office" && (
-        <OfficeAddressSheet
-          currentKey={office?.addressKey ?? null}
-          onClose={closeSheet}
-          onSelect={updateOffice}
-        />
-      )}
-      {sheet === "time" && (
-        <TimeWheelSheet
-          startMinutes={room.startMinutes}
-          duration={room.duration}
-          onClose={closeSheet}
-          onConfirm={(startMinutes) => update({ startMinutes })}
-        />
-      )}
-      {sheet === "duration" && (
-        <DurationSheet
-          startMinutes={room.startMinutes}
-          value={room.duration}
-          onClose={closeSheet}
-          onSelect={(duration) => update({ duration })}
-        />
-      )}
-      {sheet === "budget" && (
-        <BudgetSheet
-          initial={room.budget}
-          onClose={closeSheet}
-          onConfirm={(budget) => update({ budget })}
-        />
-      )}
+      <SettingsSheets
+        sheet={sheet}
+        room={room}
+        officeKey={office?.addressKey ?? null}
+        onClose={closeSheet}
+        onUpdate={update}
+        onSelectOffice={updateOffice}
+      />
       {confirmingDelete && <DeleteMeetingDialog onCancel={cancelDelete} onConfirm={remove} />}
       <Toast message={toast} />
     </main>
   );
-}
-
-/** 설정 한 줄: 이름표 · 값 · (보조 문구) + 오른쪽 "변경" 버튼 */
-function SettingRow({
-  label,
-  value,
-  sub,
-  onChange,
-  last,
-}: {
-  label: string;
-  value: ReactNode;
-  sub?: string;
-  onChange: () => void;
-  /** 묶음의 마지막 줄이면 아래 선을 긋지 않는다 */
-  last?: boolean;
-}) {
-  return (
-    <div className={`flex items-center gap-3 py-4 ${last ? "" : "border-b border-gray-100"}`}>
-      <div className="min-w-0 flex-1">
-        <p className="text-label text-gray-500">{label}</p>
-        <p className="mt-[3px] truncate text-heading font-bold text-gray-900">{value}</p>
-        {sub && <p className="mt-0.5 truncate text-caption text-gray-500">{sub}</p>}
-      </div>
-      <ChangeButton tone="gray" onClick={onChange} aria-label={`${label} 변경`} />
-    </div>
-  );
-}
-
-/** 묶음 사이 회색 띠 (12px) */
-function Divider() {
-  return <div className="h-3 bg-gray-100" />;
 }
