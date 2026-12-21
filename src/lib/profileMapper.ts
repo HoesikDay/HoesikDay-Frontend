@@ -7,7 +7,7 @@ import type { DietCode, MyInfoRequest, MyInfoResponse } from "./userApi";
 const dietCodes: Record<Exclude<FoodTag, "없어요">, DietCode> = {
   해산물: "SEAFOOD",
   갑각류: "CRUSTACEAN",
-  "날것,회": "RAW",
+  "날것·회": "RAW",
   "매운 음식": "SPICY",
   돼지고기: "PORK",
   소고기: "BEEF",

@@ -1,4 +1,4 @@
-import { foodTags, type FoodTag, type Profile } from "@/types/profile";
+import type { Profile } from "@/types/profile";
 
 /**
  * 내 정보를 이 기기(localStorage)에 저장한다.
@@ -20,20 +20,10 @@ export const emptyProfile: Profile = {
 export function loadProfile(): Profile | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const saved = { ...emptyProfile, ...(JSON.parse(raw) as Partial<Profile>) };
-    return { ...saved, dislikes: knownTags(saved.dislikes) };
+    return raw ? { ...emptyProfile, ...(JSON.parse(raw) as Partial<Profile>) } : null;
   } catch {
     return null;
   }
-}
-
-/** 예전 이름으로 저장된 칩은 지금 이름으로 바꾸고, 지금 없는 칩은 뺀다 */
-const renamedTags: Record<string, FoodTag> = { "날것·회": "날것,회" };
-function knownTags(tags: readonly string[]): FoodTag[] {
-  return tags
-    .map((tag) => renamedTags[tag] ?? tag)
-    .filter((tag): tag is FoodTag => (foodTags as readonly string[]).includes(tag));
 }
 
 export function saveProfile(profile: Profile) {
