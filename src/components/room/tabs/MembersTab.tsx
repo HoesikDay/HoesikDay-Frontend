@@ -182,10 +182,7 @@ export default function MembersTab({
               </li>
               <li className="flex h-[69px] items-center">
                 <IconCircle icon={beerIcon} />
-                <span className="ml-3.5 min-w-0 flex-1">
-                  <span className="block text-body font-bold text-gray-900">술 마셔요</span>
-                  <span className="block text-caption text-gray-500">메뉴 고를 때 참고해요</span>
-                </span>
+                <span className="ml-3.5 flex-1 text-body font-bold text-gray-900">술 마셔요</span>
                 <Switch checked={profile.drinks} onChange={onToggleDrinks} label="술 마셔요" />
               </li>
               <li>
