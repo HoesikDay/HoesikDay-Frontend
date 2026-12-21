@@ -2,20 +2,15 @@ import { formatDislikes } from "@/components/profile/format";
 import type { Duration } from "@/components/create-meeting/types";
 import { toDiet } from "@/lib/profileMapper";
 import { categoryLabels } from "@/lib/restaurantApi";
+import type { DateAnswer, DateOptionResponse, DateOptionsResponse } from "@/lib/dateApi";
+import type { InvitePreview, RoomDetail, RoomMemberResponse, VoterResponse } from "@/lib/roomApi";
 import type {
   AreasResponse,
-  DateAnswer,
-  DateOptionResponse,
-  DateOptionsResponse,
-  InvitePreview,
   VenueCandidateResponse,
   VenueCandidatesResponse,
   VenueTravelTimeResponse,
   VenueTravelTimesResponse,
-  RoomDetail,
-  RoomMemberResponse,
-  VoterResponse,
-} from "@/lib/roomApi";
+} from "@/lib/venueApi";
 import { stationLabel } from "@/types/location";
 import type { HomeLocation, Profile } from "@/types/profile";
 

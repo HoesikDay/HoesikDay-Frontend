@@ -1,4 +1,4 @@
-import type { RouteLegResponse, RouteResponse } from "@/lib/roomApi";
+import type { RouteLegResponse, RouteResponse } from "@/lib/routeApi";
 import { stationLabel } from "@/types/location";
 import type { HomeLocation } from "@/types/profile";
 

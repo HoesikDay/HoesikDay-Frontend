@@ -5,7 +5,7 @@ import {
   getDateOptions,
   voteDateOption,
   type DateOptionsResponse,
-} from "@/lib/roomApi";
+} from "@/lib/dateApi";
 
 import { dateAnswers, withDateOptions } from "./roomMapper";
 import { currentRoom, saveRoom } from "./roomStore";

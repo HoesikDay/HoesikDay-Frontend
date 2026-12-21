@@ -3,13 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { errorMessage, isRoomNotFound } from "@/lib/api";
-import {
-  getAreas,
-  getDateOptions,
-  getRoomDetail,
-  getVenueCandidates,
-  getVenueTravelTimes,
-} from "@/lib/roomApi";
+import { getDateOptions } from "@/lib/dateApi";
+import { getRoomDetail } from "@/lib/roomApi";
+import { getAreas, getVenueCandidates, getVenueTravelTimes } from "@/lib/venueApi";
 
 import {
   toRoom,

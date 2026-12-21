@@ -8,7 +8,7 @@ import {
   getVenueCandidates,
   voteVenueCandidate,
   type VenueCandidatesResponse,
-} from "@/lib/roomApi";
+} from "@/lib/venueApi";
 
 import { withAreas, withVenueCandidates } from "./roomMapper";
 import { currentRoom, refreshTravelTimes, saveRoom } from "./roomStore";
