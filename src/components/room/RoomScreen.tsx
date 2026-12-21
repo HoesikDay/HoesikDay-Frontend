@@ -1,44 +1,35 @@
 "use client";
 
-import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
 
-import logoutIcon from "@/assets/icons/logout.svg";
-import settingsIcon from "@/assets/icons/settings.svg";
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
 import { LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Toast, { useToast } from "@/components/common/Toast";
-import AddPlaceSheet from "@/components/create-meeting/sheets/AddPlaceSheet";
 import type { Place } from "@/components/create-meeting/types";
-import DietSheet from "@/components/profile/sheets/DietSheet";
-import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { errorMessage, isRoomNotFound } from "@/lib/api";
 import { requestLeaveRoom } from "@/lib/roomApi";
 import type { Address } from "@/types/location";
 import type { Profile } from "@/types/profile";
 
 import RoomHeader from "./RoomHeader";
-import { formatDateLong, inviteUrlOf, isHost, roomTabs, tabsOf } from "./roomLogic";
+import RoomHeaderAction from "./RoomHeaderAction";
+import { confirmNoticeText, inviteUrlOf, isHost, roomTabs, tabsOf } from "./roomLogic";
 import { cancelConfirm, confirm } from "./confirmActions";
 import { addDate, deleteDate, voteDate } from "./dateActions";
 import { toggleRequired, updateMyHomeOrDiet, updateMyRoomInfo } from "./memberActions";
 import { addPlace, deletePlace, votePlace } from "./placeActions";
+import RoomSheets, { type RoomSheetName } from "./RoomSheets";
 import { RoomGate } from "./RoomStatus";
 import { forgetRoom } from "./roomStore";
 import RoomTabs from "./RoomTabs";
-import OfficeAddressSheet from "./settings/sheets/OfficeAddressSheet";
-import ConfirmSheet from "./sheets/ConfirmSheet";
-import DateWheelSheet from "./sheets/DateWheelSheet";
 import ConfirmTab from "./tabs/ConfirmTab";
 import DatesTab from "./tabs/DatesTab";
 import MembersTab from "./tabs/MembersTab";
 import PlacesTab from "./tabs/PlacesTab";
 import { routeDirectionNow, type RouteDirection } from "./route/routes";
 import type { AreaRecommendation, Room, RoomTab, Vote } from "./types";
-
-type SheetName = "home" | "office" | "diet" | "date" | "place" | "confirm";
 
 /**
  * /meetings/[id] — 회식방 (Figma 06, 06B, 07, 12).
@@ -75,7 +66,7 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   const searchParams = useSearchParams();
 
   const profile = room.myProfile;
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [sheet, setSheet] = useState<RoomSheetName | null>(null);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [toast, showToast] = useToast(notice);
 
@@ -146,20 +137,8 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   };
 
   const copyNotice = () => {
-    const date = room.dates.find((item) => item.id === room.confirmed?.dateId);
-    const place = room.places.find((item) => item.id === room.confirmed?.placeId);
-    if (!date || !place) return;
-    copy(
-      [
-        `[${room.name}] 확정됐어요`,
-        `일시: ${formatDateLong(date.date, room.startMinutes)}`,
-        place.place.station
-          ? `장소: ${place.place.name} (${place.place.station})`
-          : `장소: ${place.place.name}`,
-        `회식방: ${inviteUrl}`,
-      ].join("\n"),
-      "공지 문구를 복사했어요",
-    );
+    const text = confirmNoticeText(room, inviteUrl);
+    if (text) copy(text, "공지 문구를 복사했어요");
   };
 
   /* ── 날짜 (서버 저장) ── */
@@ -235,25 +214,13 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
   };
   const cancelLeave = useCallback(() => setConfirmingLeave(false), []);
 
-  // 오른쪽 위: 방장은 회식 설정, 참석자는 나가기 확인창 (방장은 나갈 수 없고 설정에서 삭제한다)
-  const headerAction = host ? (
-    <button
-      type="button"
-      onClick={() => router.push(`/meetings/${room.id}/settings`)}
-      aria-label="회식 설정"
-      className="flex size-10 items-center justify-center"
-    >
-      <Image src={settingsIcon} alt="" draggable={false} />
-    </button>
-  ) : (
-    <button
-      type="button"
-      onClick={() => setConfirmingLeave(true)}
-      aria-label="회식방 나가기"
-      className="flex size-10 items-center justify-center"
-    >
-      <Image src={logoutIcon} alt="" draggable={false} />
-    </button>
+  // 오른쪽 위: 방장은 회식 설정, 참석자는 나가기 확인창
+  const headerAction = (
+    <RoomHeaderAction
+      host={host}
+      onOpenSettings={() => router.push(`/meetings/${room.id}/settings`)}
+      onLeave={() => setConfirmingLeave(true)}
+    />
   );
 
   return (
@@ -315,46 +282,16 @@ function RoomView({ room, notice }: { room: Room; notice: string | null }) {
       {cta && <BottomCtaBar>{cta}</BottomCtaBar>}
       <Toast message={toast} />
 
-      {sheet === "home" && (
-        <HomeSheet
-          initial={profile.home}
-          onClose={closeSheet}
-          onConfirm={(home) => saveHomeOrDiet({ home })}
-        />
-      )}
-      {sheet === "office" && (
-        <OfficeAddressSheet
-          title="출발 회사"
-          currentKey={room.office.addressKey || null}
-          onClose={closeSheet}
-          onSelect={saveOffice}
-        />
-      )}
-      {sheet === "diet" && (
-        <DietSheet
-          initial={{ dislikes: profile.dislikes, customDislike: profile.customDislike }}
-          onClose={closeSheet}
-          onConfirm={(diet) => saveHomeOrDiet(diet)}
-        />
-      )}
-      {sheet === "date" && (
-        <DateWheelSheet
-          existing={room.dates.map((date) => date.date)}
-          onClose={closeSheet}
-          onAdd={onAddDate}
-        />
-      )}
-      {sheet === "place" && (
-        <AddPlaceSheet
-          officeAddressKey={room.office.addressKey}
-          added={room.places.map((candidate) => candidate.place)}
-          onClose={closeSheet}
-          onAdd={onAddPlace}
-        />
-      )}
-      {sheet === "confirm" && (
-        <ConfirmSheet room={room} onClose={closeSheet} onConfirm={onConfirm} />
-      )}
+      <RoomSheets
+        sheet={sheet}
+        room={room}
+        onClose={closeSheet}
+        onSaveHomeOrDiet={saveHomeOrDiet}
+        onSaveOffice={saveOffice}
+        onAddDate={onAddDate}
+        onAddPlace={onAddPlace}
+        onConfirm={onConfirm}
+      />
       {confirmingLeave && <LeaveMeetingDialog onCancel={cancelLeave} onConfirm={leave} />}
     </main>
   );

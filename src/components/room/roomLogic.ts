@@ -103,6 +103,21 @@ export function formatDateLong(key: string, startMinutes: number) {
   return `${month}월 ${day}일 (${weekday}) ${period} ${hour12}시${minute ? ` ${minute}분` : ""}`;
 }
 
+/** 확정 공지 문구 (방장이 복사해서 단톡방에 붙인다). 확정된 날짜·장소가 없으면 null */
+export function confirmNoticeText(room: Room, inviteUrl: string) {
+  const date = room.dates.find((item) => item.id === room.confirmed?.dateId);
+  const place = room.places.find((item) => item.id === room.confirmed?.placeId);
+  if (!date || !place) return null;
+  return [
+    `[${room.name}] 확정됐어요`,
+    `일시: ${formatDateLong(date.date, room.startMinutes)}`,
+    place.place.station
+      ? `장소: ${place.place.name} (${place.place.station})`
+      : `장소: ${place.place.name}`,
+    `회식방: ${inviteUrl}`,
+  ].join("\n");
+}
+
 /** "역삼동 출발 · 19:00~21:30 · 6명 참여 · 1인 ₩50,000" (예산은 공식 회식만) */
 export function summaryLine(room: Room) {
   const parts = [
