@@ -20,10 +20,7 @@ export default function DrinkToggle({
           <Image src={beerIcon} alt="" sizes="26px" draggable={false} className="size-[26px]" />
         </span>
       )}
-      <div className="min-w-0 flex-1">
-        <p className="text-body font-bold text-gray-900">술 마셔요</p>
-        <p className="text-caption text-gray-500">메뉴 고를 때 참고해요</p>
-      </div>
+      <p className="min-w-0 flex-1 text-body font-bold text-gray-900">술 마셔요</p>
       <Switch checked={checked} onChange={onChange} label="술 마셔요" />
     </div>
   );
