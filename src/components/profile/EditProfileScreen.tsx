@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
+import ChangeButton from "@/components/common/ChangeButton";
 import PageHeader from "@/components/common/PageHeader";
 import type { Address, HomeAddress } from "@/types/location";
 import type { Profile } from "@/types/profile";
@@ -167,14 +168,13 @@ function EditRow({
         <p className="text-label text-gray-500">{label}</p>
         <p className="mt-[3px] truncate text-heading font-bold text-gray-900">{value}</p>
       </div>
-      <button
-        type="button"
+      <ChangeButton
+        tone="gray"
+        fixedWidth
+        className="ml-3"
         onClick={onChange}
         aria-label={`${label} 변경`}
-        className="ml-3 h-[34px] w-[50px] shrink-0 rounded-sm bg-surface-box text-label font-bold text-gray-700"
-      >
-        변경
-      </button>
+      />
     </div>
   );
 }

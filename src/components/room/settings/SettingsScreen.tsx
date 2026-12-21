@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import ChangeButton from "@/components/common/ChangeButton";
 import { DeleteMeetingDialog } from "@/components/common/MeetingDialogs";
 import PageHeader from "@/components/common/PageHeader";
 import Switch from "@/components/common/Switch";
@@ -302,14 +303,7 @@ function SettingRow({
         <p className="mt-[3px] truncate text-heading font-bold text-gray-900">{value}</p>
         {sub && <p className="mt-0.5 truncate text-caption text-gray-500">{sub}</p>}
       </div>
-      <button
-        type="button"
-        onClick={onChange}
-        aria-label={`${label} 변경`}
-        className="h-[34px] shrink-0 rounded-sm bg-surface-box px-3 text-label font-bold text-gray-700"
-      >
-        변경
-      </button>
+      <ChangeButton tone="gray" onClick={onChange} aria-label={`${label} 변경`} />
     </div>
   );
 }
