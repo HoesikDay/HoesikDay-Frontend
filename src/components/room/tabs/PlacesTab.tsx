@@ -1,15 +1,13 @@
 import Image from "next/image";
 import { useState } from "react";
 
-import checkWhite from "@/assets/icons/vote-check.svg";
 import dishIcon from "@/assets/images/icons/dish.png";
-import medalIcon from "@/assets/images/icons/medal.png";
 import pinIcon from "@/assets/images/icons/pin.png";
-import thumbIcon from "@/assets/images/icons/thumb.png";
-import Tag from "@/components/common/Tag";
 
-import { formatWon, sortPlaces, type PlaceSort } from "../roomLogic";
-import type { AreaRecommendation, Areas, PlaceCandidate, Room, TravelState, Voter } from "../types";
+import { sortPlaces, type PlaceSort } from "../roomLogic";
+import type { AreaRecommendation, Room, TravelState } from "../types";
+import AreaList from "./AreaList";
+import PlaceCard from "./PlaceCard";
 
 const sortOptions: { value: PlaceSort; label: string }[] = [
   { value: "votes", label: "투표순" },
@@ -136,178 +134,5 @@ export default function PlacesTab({
         </>
       )}
     </div>
-  );
-}
-
-/** "여기서 모이면 공평해요" 추천 동네 카드들. 추천할 곳이 없으면 이유를 안내한다 */
-function AreaList({
-  areas,
-  onShowArea,
-}: {
-  areas: NonNullable<Areas>;
-  onShowArea: (area: AreaRecommendation) => void;
-}) {
-  return (
-    <>
-      <h2 className="px-6 text-title2 text-gray-900">여기서 모이면 공평해요</h2>
-      {areas.list.length === 0 ? (
-        <p className="mx-6 mt-3.5 rounded-xl bg-gray-50 px-4 py-5 text-center text-caption text-gray-500">
-          {/* 귀가 평균은 지금 참석 중이고 집 정보가 있는 멤버로만 계산한다 */}
-          {areas.commuteMemberCount === 0
-            ? "참석자의 집 정보가 모이면 추천해 드려요"
-            : "모두가 지하철로 가기 편한 동네를 찾지 못했어요"}
-        </p>
-      ) : (
-        <ul className="mt-3.5 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {areas.list.map((area, index) => (
-            <li key={area.stationId} className="shrink-0 snap-start">
-              <button
-                type="button"
-                onClick={() => onShowArea(area)}
-                className="flex h-[152px] w-[156px] flex-col rounded-xl bg-gray-50 px-3.5 pt-[13px] text-left"
-              >
-                <span className="text-caption font-bold text-primary">추천 {index + 1}</span>
-                <span className="mt-px text-lead font-bold text-gray-900">{area.name}</span>
-                {/* 회식에 회사 위치가 없으면 "회사에서" 시간이 없다 */}
-                {area.fromOffice !== null && (
-                  <span className="mt-[7px] flex w-full justify-between text-caption">
-                    <span className="text-gray-600">회사에서</span>
-                    <span className="font-bold text-gray-800">{area.fromOffice}분</span>
-                  </span>
-                )}
-                <span
-                  className={`${area.fromOffice !== null ? "mt-0.5" : "mt-[7px]"} flex w-full justify-between text-caption`}
-                >
-                  <span className="text-gray-600">귀가 평균</span>
-                  <span className="font-bold text-gray-800">{area.avgHome}분</span>
-                </span>
-                <span className="mt-[9px] text-caption font-bold text-primary">
-                  이 동네 가게 보기 →
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}
-
-function PlaceCard({
-  room,
-  candidate,
-  myName,
-  isFirst,
-  onVote,
-  onDelete,
-}: {
-  room: Room;
-  candidate: PlaceCandidate;
-  myName: string;
-  isFirst: boolean;
-  onVote: () => void;
-  onDelete?: () => void;
-}) {
-  const { place } = candidate;
-  const voted = candidate.votedByMe;
-  const { canVote } = room.placeRules;
-  const nameOf = (voter: Voter) => (voter.me ? myName : voter.name);
-  const meta = [
-    place.category,
-    place.station,
-    candidate.price ? `1인 ${formatWon(candidate.price)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const stats = [
-    { label: "회사에서", value: candidate.fromOffice },
-    { label: "내 귀가", value: candidate.myHome, highlight: true },
-    { label: "귀가 평균", value: candidate.avgHome },
-    { label: "최장", value: candidate.maxHome },
-  ];
-
-  return (
-    <li className="border-b border-gray-100 px-6 py-5">
-      <div className="flex items-start">
-        <div className="min-w-0 flex-1">
-          {isFirst && (
-            <Tag className="mb-1.5">
-              <Image src={medalIcon} alt="" sizes="14px" draggable={false} className="size-3.5" />
-              1위
-            </Tag>
-          )}
-          <p className="truncate text-subtitle font-bold text-gray-900">{place.name}</p>
-          <p className="truncate text-caption text-gray-500">{meta}</p>
-          {room.type === "flash" && (
-            <p className="text-caption text-gray-500">
-              {candidate.addedBy.me ? "내가 추가" : `${candidate.addedBy.name}님이 추가`}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          aria-pressed={voted}
-          aria-label={`${place.name} 투표 ${candidate.voteCount}표`}
-          // 불참이거나 확정된 회식이면 투표할 수 없다. 이미 투표했으면 누르면 취소
-          disabled={!canVote}
-          onClick={onVote}
-          className={`ml-3 flex h-10 w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-md text-sub font-bold transition-colors disabled:opacity-50 ${
-            voted ? "bg-primary text-white" : "bg-gray-100 text-gray-700"
-          }`}
-        >
-          {voted ? (
-            <Image src={checkWhite} alt="" draggable={false} />
-          ) : (
-            <Image src={thumbIcon} alt="" sizes="18px" draggable={false} className="size-[18px]" />
-          )}
-          {candidate.voteCount}
-        </button>
-      </div>
-
-      <dl className="mt-3.5 grid h-[68px] grid-cols-4 items-center rounded-lg bg-gray-50 text-center">
-        {stats.map((stat) => (
-          <div key={stat.label}>
-            <dt className="text-tiny text-gray-500">{stat.label}</dt>
-            {/* 받는 중이면 회색 막대, 계산할 수 없으면(집·위치 정보 없음, 경로 없음) "-" */}
-            <dd
-              className={`text-heading font-bold ${stat.highlight ? "text-primary" : "text-gray-900"}`}
-            >
-              {stat.value !== null ? (
-                `${stat.value}분`
-              ) : room.travel === "loading" ? (
-                // 받는 중: 숫자 자리에 회색 막대
-                <span className="inline-block h-5 w-9 animate-pulse rounded-sm bg-gray-200 align-middle" />
-              ) : (
-                "-"
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      {(candidate.voters.length > 0 || onDelete) && (
-        <div className="mt-2.5 flex items-start">
-          <div className="flex flex-1 flex-wrap gap-1.5">
-            {candidate.voters.map((voter) => (
-              <span
-                key={voter.id}
-                className="inline-flex h-6 items-center rounded-xs bg-surface-tag px-2 text-caption text-tag-weak"
-              >
-                {nameOf(voter)}
-              </span>
-            ))}
-          </div>
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              className="ml-3 h-6 shrink-0 px-0.5 text-caption text-gray-500"
-            >
-              삭제
-            </button>
-          )}
-        </div>
-      )}
-    </li>
   );
 }
