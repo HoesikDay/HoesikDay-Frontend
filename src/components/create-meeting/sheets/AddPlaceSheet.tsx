@@ -6,6 +6,7 @@ import { useState } from "react";
 import chevronRight from "@/assets/icons/chevron-right.svg";
 import BottomSheet from "@/components/common/BottomSheet";
 import { CtaButton } from "@/components/common/BottomCta";
+import ChangeButton from "@/components/common/ChangeButton";
 import HighlightText from "@/components/common/HighlightText";
 import LoadMoreTrigger from "@/components/common/LoadMoreTrigger";
 import SearchFeedback from "@/components/common/SearchFeedback";
@@ -219,13 +220,7 @@ export default function AddPlaceSheet({
                 {[picked.category, placeLocation(picked)].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setPicked(null)}
-              className="ml-3 h-[34px] shrink-0 rounded-sm bg-white px-3 text-label font-bold text-gray-700 shadow-[0_0_0_1px_rgb(0_0_0/0.04)]"
-            >
-              변경
-            </button>
+            <ChangeButton tone="white" className="ml-3" onClick={() => setPicked(null)} />
           </div>
           <p className="mt-2.5 px-1 text-caption text-gray-500">{picked.address}</p>
 

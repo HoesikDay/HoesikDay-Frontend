@@ -5,7 +5,7 @@ import type { Place, PlaceCategory } from "@/components/create-meeting/types";
 import { FAST_SEARCH_DELAY } from "@/hooks/useDebouncedValue";
 import { usePagedSearch } from "@/hooks/usePagedSearch";
 import { restaurantToPlace } from "@/hooks/useRestaurantSearch";
-import { getAreaRestaurants } from "@/lib/roomApi";
+import { getAreaRestaurants } from "@/lib/venueApi";
 
 /**
  * 동네 가게 한 곳.

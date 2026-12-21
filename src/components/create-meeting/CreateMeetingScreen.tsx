@@ -3,8 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { CtaButton } from "@/components/common/BottomCta";
-import StepLayout from "@/components/common/StepLayout";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useUrlStep } from "@/hooks/useUrlStep";
 import type { MeetingType } from "@/types/meeting";
@@ -16,66 +14,13 @@ import {
   saveDraft,
   subscribeFinished,
 } from "./draftStorage";
+import CreateMeetingSteps from "./CreateMeetingSteps";
 import { toDateKey } from "./format";
+import { copyByType, furthestAllowedStep, initialDraft, LAST_STEP } from "./meetingFlow";
 import { fetchSavedOffice } from "./savedOffice";
 import AddPlaceSheet from "./sheets/AddPlaceSheet";
 import TimeWheelSheet from "./sheets/TimeWheelSheet";
-import AddressStep from "./steps/AddressStep";
-import DateStep from "./steps/DateStep";
-import NameStep from "./steps/NameStep";
-import PlaceStep from "./steps/PlaceStep";
-import TimeStep from "./steps/TimeStep";
-import TypeStep from "./steps/TypeStep";
 import type { MeetingDraft } from "./types";
-
-/** 공식 회식과 번개가 다른 부분만 모아둔 표 */
-const copyByType = {
-  official: {
-    placeDescription: "후보를 올려두면 멤버들이 투표해요. 나중에 올려도 돼요",
-    dateDescription: "후보 날짜를 모두 골라주세요. 멤버들이 되는 날을 투표해요",
-    submitLabel: "회식 만들기",
-    defaultStart: 18 * 60, // 오후 6:00
-  },
-  flash: {
-    placeDescription: "후보를 올려두면 같이 투표해요. 참여자도 나중에 더 올릴 수 있어요",
-    dateDescription:
-      "오늘이 골라져 있어요. 다른 날도 더 고를 수 있고, 참여자도 나중에 올릴 수 있어요",
-    submitLabel: "번개 만들기",
-    defaultStart: 18 * 60, // 오후 6:00
-  },
-} satisfies Record<MeetingType, unknown>;
-
-const initialDraft: MeetingDraft = {
-  type: "official",
-  name: "",
-  address: null,
-  places: [],
-  dates: [],
-  startMinutes: copyByType.official.defaultStart,
-  duration: "2.5h",
-  budget: null,
-};
-
-/** 0 종류 → 1 이름 → 2 회사 주소 → 3 장소 후보 → 4 날짜 후보 → 5 시간 */
-const LAST_STEP = 5;
-
-/** 상단 진행 바 (6칸) */
-const progressOf = (step: number) => ({
-  step,
-  total: LAST_STEP + 1,
-  label: "회식 만들기 진행",
-});
-
-/**
- * 앞 단계를 다 채워야 들어갈 수 있는 가장 먼 단계.
- * 예) 이름이 비어 있는데 주소에 ?step=4 로 들어오면 이름 단계(1)로 돌려보낸다
- */
-function furthestAllowedStep(pickedType: MeetingType | null, draft: MeetingDraft) {
-  if (!pickedType) return 0;
-  if (!draft.name.trim()) return 1;
-  if (!draft.address) return 2;
-  return LAST_STEP; // 장소·날짜는 건너뛸 수 있다
-}
 
 /**
  * 회식 만들기 (Figma 03-01 ~ 03-17, 03N-01 ~ 03N-04).
@@ -162,7 +107,6 @@ function CreateMeetingFlow() {
     saveDraft({ pickedType, draft });
   }, [pickedType, draft]);
 
-  const copy = copyByType[draft.type];
   const update = (patch: Partial<MeetingDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
 
@@ -192,121 +136,21 @@ function CreateMeetingFlow() {
 
   return (
     <>
-      {step === 0 && (
-        <StepLayout
-          progress={progressOf(0)}
-          onBack={goBack}
-          title="어떤 회식인가요?"
-          description="만드는 순서는 같아요. 후보를 누가 올리는지만 달라요"
-        >
-          <TypeStep selected={pickedType} onSelect={selectType} />
-        </StepLayout>
-      )}
-
-      {step === 1 && (
-        <StepLayout
-          progress={progressOf(1)}
-          onBack={goBack}
-          title={"모임 이름을\n정해주세요"}
-          cta={
-            <CtaButton disabled={!draft.name.trim()} onClick={() => goTo(2)}>
-              다음
-            </CtaButton>
-          }
-        >
-          <NameStep
-            name={draft.name}
-            onChange={(name) => update({ name })}
-            onSubmit={() => goTo(2)}
-          />
-        </StepLayout>
-      )}
-
-      {step === 2 && (
-        <StepLayout
-          progress={progressOf(2)}
-          onBack={goBack}
-          title={"회사 주소를\n알려주세요"}
-          description="회사에서 회식 장소까지 걸리는 시간을 계산해요"
-          cta={
-            <CtaButton disabled={!draft.address} onClick={() => goTo(3)}>
-              다음
-            </CtaButton>
-          }
-        >
-          <AddressStep
-            address={draft.address}
-            onChange={(address) => {
-              addressTouched.current = true;
-              update({ address });
-            }}
-          />
-        </StepLayout>
-      )}
-
-      {step === 3 && (
-        <StepLayout
-          progress={progressOf(3)}
-          onBack={goBack}
-          title={"생각해 둔 장소가\n있나요?"}
-          description={copy.placeDescription}
-          cta={
-            draft.places.length > 0 ? (
-              <CtaButton onClick={() => goTo(4)}>다음</CtaButton>
-            ) : (
-              <CtaButton variant="secondary" onClick={() => goTo(4)}>
-                건너뛰기
-              </CtaButton>
-            )
-          }
-        >
-          <PlaceStep
-            places={draft.places}
-            onAddClick={() => setSheet("place")}
-            onRemove={(id) => update({ places: draft.places.filter((place) => place.id !== id) })}
-          />
-        </StepLayout>
-      )}
-
-      {step === 4 && (
-        <StepLayout
-          progress={progressOf(4)}
-          onBack={goBack}
-          title="언제 모이면 좋을까요?"
-          description={copy.dateDescription}
-          cta={
-            draft.dates.length > 0 ? (
-              <CtaButton onClick={() => goTo(5)}>{draft.dates.length}개 날짜로 다음</CtaButton>
-            ) : (
-              <CtaButton variant="secondary" onClick={() => goTo(5)}>
-                건너뛰기
-              </CtaButton>
-            )
-          }
-        >
-          <DateStep dates={draft.dates} onChange={(dates) => update({ dates })} />
-        </StepLayout>
-      )}
-
-      {step === 5 && (
-        <StepLayout
-          progress={progressOf(5)}
-          onBack={goBack}
-          title={"몇 시에 시작해서\n얼마나 있을까요?"}
-          description="끝나는 시간으로 막차와 심야 택시비를 계산해요"
-          cta={<CtaButton onClick={submit}>{copy.submitLabel}</CtaButton>}
-        >
-          <TimeStep
-            startMinutes={draft.startMinutes}
-            duration={draft.duration}
-            budget={draft.budget}
-            showBudget={draft.type === "official"}
-            onTimeClick={() => setSheet("time")}
-            onDurationChange={(duration) => update({ duration })}
-            onBudgetChange={(budget) => update({ budget })}
-          />
-        </StepLayout>
-      )}
+      <CreateMeetingSteps
+        step={step}
+        pickedType={pickedType}
+        draft={draft}
+        goTo={goTo}
+        goBack={goBack}
+        update={update}
+        onSelectType={selectType}
+        onAddressChange={(address) => {
+          addressTouched.current = true;
+          update({ address });
+        }}
+        onOpenSheet={setSheet}
+        onSubmit={submit}
+      />
 
       {sheet === "place" && draft.address && (
         <AddPlaceSheet

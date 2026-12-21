@@ -7,7 +7,7 @@ import Tag from "@/components/common/Tag";
 import { toDateKey } from "@/components/create-meeting/format";
 import { useHolidays } from "@/hooks/useHolidays";
 import { errorMessage } from "@/lib/api";
-import { getDateNonVoters } from "@/lib/roomApi";
+import { getDateNonVoters } from "@/lib/dateApi";
 
 import { toVoter } from "../roomMapper";
 import { bestDate, formatDateShort, sortedDates } from "../roomLogic";

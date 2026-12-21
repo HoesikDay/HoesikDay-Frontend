@@ -1,3 +1,5 @@
+import ChangeButton from "@/components/common/ChangeButton";
+
 /**
  * 고른 위치 카드 (높이 78px): 굵은 제목 + 작은 설명 + 오른쪽 "변경" 버튼. 주소와 역이 같이 쓴다.
  * label을 주면 카드 위에 작은 이름표 (예: 박대리님 회사)
@@ -21,13 +23,7 @@ export default function PickedCard({
           <p className="truncate text-heading font-bold text-gray-900">{title}</p>
           <p className="mt-0.5 truncate text-caption text-gray-500">{detail}</p>
         </div>
-        <button
-          type="button"
-          onClick={onChange}
-          className="ml-3 h-[34px] shrink-0 rounded-sm bg-white px-3 text-label font-bold text-gray-700 shadow-[0_0_0_1px_rgb(0_0_0/0.04)]"
-        >
-          변경
-        </button>
+        <ChangeButton tone="white" className="ml-3" onClick={onChange} />
       </div>
     </div>
   );

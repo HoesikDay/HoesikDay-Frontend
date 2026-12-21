@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 
 import { BottomCtaBar, CtaButton } from "@/components/common/BottomCta";
+import ChangeButton from "@/components/common/ChangeButton";
 import PageHeader from "@/components/common/PageHeader";
 import type { Address, HomeAddress } from "@/types/location";
 import type { Profile } from "@/types/profile";
@@ -84,7 +85,7 @@ export default function EditProfileScreen({
 
       <div className="mt-[3px] h-3 bg-gray-100" />
 
-      <div className="px-6 pt-1">
+      <div className="px-6 pt-1 pb-4">
         <EditRow
           label="못 먹는 음식"
           value={formatDislikes(profile)}
@@ -96,7 +97,7 @@ export default function EditProfileScreen({
             onChange={(drinks) => setProfile({ ...profile, drinks })}
           />
         </div>
-        <p className="mt-[30px] text-caption text-gray-500">
+        <p className="mt-5 text-caption text-gray-500">
           못 먹는 음식과 술 여부는 멤버들에게 보여요
         </p>
       </div>
@@ -167,14 +168,13 @@ function EditRow({
         <p className="text-label text-gray-500">{label}</p>
         <p className="mt-[3px] truncate text-heading font-bold text-gray-900">{value}</p>
       </div>
-      <button
-        type="button"
+      <ChangeButton
+        tone="gray"
+        fixedWidth
+        className="ml-3"
         onClick={onChange}
         aria-label={`${label} 변경`}
-        className="ml-3 h-[34px] w-[50px] shrink-0 rounded-sm bg-surface-box text-label font-bold text-gray-700"
-      >
-        변경
-      </button>
+      />
     </div>
   );
 }

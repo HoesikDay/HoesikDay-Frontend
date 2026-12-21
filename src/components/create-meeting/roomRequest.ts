@@ -1,5 +1,6 @@
 import { categoryLabels, type RestaurantCategory } from "@/lib/restaurantApi";
-import type { CreateRoomRequest, VenueCandidateRequest } from "@/lib/roomApi";
+import type { CreateRoomRequest } from "@/lib/roomApi";
+import type { VenueCandidateRequest } from "@/lib/venueApi";
 
 import { format24h } from "./format";
 import type { CompanyAddress, Duration, MeetingDraft, Place, PlaceCategory } from "./types";

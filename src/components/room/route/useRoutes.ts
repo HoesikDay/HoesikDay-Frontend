@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, errorMessage } from "@/lib/api";
-import { getRoutes, type RoutesResponse } from "@/lib/roomApi";
+import { getRoutes, type RoutesResponse } from "@/lib/routeApi";
 import type { HomeLocation } from "@/types/profile";
 
 import type { Room } from "../types";

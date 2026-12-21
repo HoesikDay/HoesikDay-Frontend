@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import AddressResultList from "@/components/common/AddressResultList";
+import ChangeButton from "@/components/common/ChangeButton";
 import SearchFeedback from "@/components/common/SearchFeedback";
 import SearchInput from "@/components/common/SearchInput";
 import { useAddressSearch } from "@/hooks/useAddressSearch";
@@ -36,13 +37,7 @@ export default function AddressStep({
             <p className="truncate text-heading font-bold text-gray-900">{address.roadAddress}</p>
             <p className="mt-0.5 truncate text-caption text-gray-500">{addressDetail(address)}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => onChange(null)}
-            className="ml-3 h-[34px] shrink-0 rounded-sm bg-white px-3 text-label font-bold text-gray-700 shadow-[0_0_0_1px_rgb(0_0_0/0.04)]"
-          >
-            변경
-          </button>
+          <ChangeButton tone="white" className="ml-3" onClick={() => onChange(null)} />
         </div>
       </div>
     );
