@@ -9,6 +9,7 @@ import RejoinScreen from "@/components/join/RejoinScreen";
 import EditProfileScreen from "@/components/profile/EditProfileScreen";
 import { fetchMyProfile, storeMyProfile } from "@/components/profile/myProfile";
 import { ProfileError, ProfileLoading } from "@/components/profile/ProfileStatus";
+import { useLoad } from "@/hooks/useLoad";
 import { errorMessage } from "@/lib/api";
 import type { Profile } from "@/types/profile";
 
@@ -19,11 +20,15 @@ import type { ReadyDraft } from "./roomRequest";
 /** 회식 만들기의 마지막 단계 (시간). 첫 화면에서 뒤로 가면 여기로 */
 const LAST_CREATE_STEP = "/meetings/new?step=5";
 
-type LoadState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  /** saved: 저장돼 있던 내 정보. 처음 쓰는 방장이면 null */
-  | { status: "ready"; draft: ReadyDraft; saved: Profile | null };
+/**
+ * 이 화면에 필요한 것: 만들던 회식(draft) + 저장돼 있던 내 정보(saved, 처음 쓰는 방장이면 null).
+ * 만들던 회식이 없으면(주소로 바로 들어옴) 내 정보는 부르지 않고 null
+ */
+async function loadHost(): Promise<{ draft: ReadyDraft; saved: Profile | null } | null> {
+  const draft = loadReadyDraft();
+  if (!draft) return null;
+  return { draft, saved: await fetchMyProfile() };
+}
 
 /**
  * /meetings/new/host — 방장 정보 입력 (Figma 04).
@@ -35,33 +40,24 @@ type LoadState =
 export default function HostScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [state, setState] = useState<LoadState>({ status: "loading" });
-  // "다시 시도"를 누르면 1 늘려서 아래 effect를 다시 돌린다
-  const [attempt, setAttempt] = useState(0);
+  const [state, retry] = useLoad(loadHost);
   const [submitting, setSubmitting] = useState(false);
   const [toast, showToast] = useToast();
   // 내 정보는 저장됐는데 회식 만들기에서 실패하면, 다시 누를 때 이 값과 비교해 바뀐 항목만 보낸다
   const stored = useRef<Profile | null>(null);
-
-  useEffect(() => {
-    const draft = loadReadyDraft();
-    if (!draft) {
-      // 회식 정보 없이 주소로 바로 들어왔다
-      router.replace("/meetings/new");
-      return;
-    }
-    let ignore = false;
-    fetchMyProfile().then(
-      (saved) => !ignore && setState({ status: "ready", draft, saved }),
-      (error) => !ignore && setState({ status: "error", message: errorMessage(error) }),
-    );
-    return () => {
-      ignore = true;
+  // 화면을 떠나면 비교값도 비운다 (Next.js가 숨겨 뒀다 다시 보여 줄 때 예전 값이 남지 않게)
+  useEffect(
+    () => () => {
       stored.current = null;
-      // Next.js는 떠난 화면을 숨겨 뒀다 다시 보여준다. 다시 들어오면 새로 불러오도록 비워 둔다
-      setState({ status: "loading" });
-    };
-  }, [router, attempt]);
+    },
+    [],
+  );
+
+  // 회식 정보 없이 주소로 바로 들어왔으면 회식 만들기로 돌려보낸다
+  const noDraft = state.status === "ready" && state.data === null;
+  useEffect(() => {
+    if (noDraft) router.replace("/meetings/new");
+  }, [noDraft, router]);
 
   const goBackToCreate = () => router.push(LAST_CREATE_STEP);
 
@@ -74,12 +70,15 @@ export default function HostScreen() {
         title="회식 만들기"
         message={state.message}
         onBack={goBackToCreate}
-        onRetry={() => setAttempt((count) => count + 1)}
+        onRetry={retry}
       />
     );
   }
 
-  const { draft, saved } = state;
+  // 회식 만들기로 돌려보내는 중에도 불러오는 화면을 그대로 둔다
+  if (!state.data) return <ProfileLoading />;
+
+  const { draft, saved } = state.data;
 
   /**
    * 회식방 열기: 내 정보 저장 → 회식 만들기 → 날짜·장소 후보 올리기. 회식이 만들어지면 true.
