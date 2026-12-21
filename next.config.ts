@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
   cacheComponents: true,
   images: {
     // AVIF를 받을 수 있는 브라우저는 AVIF(WebP보다 약 20% 작다), 아니면 WebP
