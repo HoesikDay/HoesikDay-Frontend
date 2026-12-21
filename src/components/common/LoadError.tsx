@@ -26,7 +26,7 @@ export default function LoadError({
 }) {
   return (
     <div className={`flex flex-col items-center px-6 text-center ${className}`} role="alert">
-      <Image src={pigCryingImage} alt="" draggable={false} className="h-auto w-[80px]" />
+      <Image src={pigCryingImage} alt="" draggable={false} className="h-auto w-[88px]" />
       <Heading className="mt-8 text-subtitle font-bold text-gray-800">{title}</Heading>
       <p className="mt-2.5 text-body text-gray-500">{message}</p>
       <SmallButton onClick={onRetry} className="mt-6">
