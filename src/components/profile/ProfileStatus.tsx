@@ -1,5 +1,6 @@
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
+import SmallButton from "@/components/common/SmallButton";
 
 /** 내 정보 불러오는 중 (회식방 여는 중과 같은 화면, Figma 12-02B) */
 export function ProfileLoading() {
@@ -30,13 +31,9 @@ export function ProfileError({
       <div className="flex flex-col items-center px-6 pt-[42px] text-center" role="alert">
         <h1 className="text-heading font-bold text-gray-800">내 정보를 불러오지 못했어요</h1>
         <p className="mt-2.5 text-sub text-gray-500">{message}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-6 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-        >
+        <SmallButton onClick={onRetry} className="mt-6">
           다시 시도
-        </button>
+        </SmallButton>
       </div>
     </main>
   );

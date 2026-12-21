@@ -10,6 +10,7 @@ import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import LoadingCharacter from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
+import SmallButton, { smallButtonClass } from "@/components/common/SmallButton";
 import Toast, { useToast } from "@/components/common/Toast";
 import HomeSheet from "@/components/profile/sheets/HomeSheet";
 import { errorMessage } from "@/lib/api";
@@ -113,13 +114,9 @@ function RouteView({ room, candidate }: { room: Room; candidate: PlaceCandidate 
             <br />
             집에 가는 길을 찾아드려요
           </p>
-          <button
-            type="button"
-            onClick={() => setEditingHome(true)}
-            className="mt-6 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-          >
+          <SmallButton onClick={() => setEditingHome(true)} className="mt-6">
             집 주소 입력하기
-          </button>
+          </SmallButton>
         </div>
       ) : (
         // 방향이 바뀌면 고른 경로 종류·펼친 카드를 처음부터
@@ -320,13 +317,9 @@ function RouteMessage({
   return (
     <div className="flex flex-col items-center px-6 pt-12 text-center" role="alert">
       <p className="text-sub text-gray-500">{message}</p>
-      <button
-        type="button"
-        onClick={onAction}
-        className="mt-5 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-      >
+      <SmallButton onClick={onAction} className="mt-5">
         {action}
-      </button>
+      </SmallButton>
     </div>
   );
 }
@@ -348,10 +341,7 @@ function NotConfirmed({ roomId }: { roomId: string }) {
       <PageHeader onBack={() => router.back()} title="가는 길" />
       <div className="flex flex-col items-center pt-[60px] text-center">
         <p className="text-body text-gray-500">장소가 확정되면 가는 길을 알려드려요</p>
-        <Link
-          href={`/meetings/${roomId}`}
-          className="mt-6 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-        >
+        <Link href={`/meetings/${roomId}`} className={`mt-6 ${smallButtonClass}`}>
           회식방으로
         </Link>
       </div>

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import { BottomCtaBar, ctaButtonClass } from "@/components/common/BottomCta";
 import { DeleteMeetingDialog, LeaveMeetingDialog } from "@/components/common/MeetingDialogs";
+import SmallButton from "@/components/common/SmallButton";
 import Toast, { useToast } from "@/components/common/Toast";
 import { useOnboardingSeen } from "@/components/onboarding/onboardingSeen";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -143,13 +144,9 @@ export default function HomeScreen() {
             <div className="mt-[54px] flex flex-col items-center px-6 text-center" role="alert">
               <p className="text-heading font-bold text-gray-800">회식을 불러오지 못했어요</p>
               <p className="mt-2 text-sub text-gray-500">{state.message}</p>
-              <button
-                type="button"
-                onClick={reload}
-                className="mt-5 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-              >
+              <SmallButton onClick={reload} className="mt-5">
                 다시 시도
-              </button>
+              </SmallButton>
             </div>
           )}
           {state.status === "ready" && (

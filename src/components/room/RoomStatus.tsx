@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import trashIcon from "@/assets/images/icons/trash.png";
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
+import SmallButton, { smallButtonClass } from "@/components/common/SmallButton";
 
 import { useRoom } from "./roomStore";
 import { useRoomEvents } from "./roomSync";
@@ -27,13 +28,9 @@ export function RoomLoadError({ message, onRetry }: { message: string; onRetry: 
       <div className="flex flex-col items-center px-6 pt-[42px] text-center" role="alert">
         <h1 className="text-heading font-bold text-gray-800">회식을 불러오지 못했어요</h1>
         <p className="mt-2.5 text-sub text-gray-500">{message}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-6 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-        >
+        <SmallButton onClick={onRetry} className="mt-6">
           다시 시도
-        </button>
+        </SmallButton>
       </div>
     </main>
   );
@@ -56,10 +53,7 @@ export function RoomNotFound() {
         />
         <h1 className="mt-4 text-heading font-bold text-gray-800">없는 회식이에요</h1>
         <p className="mt-2.5 text-sub text-gray-500">방장이 삭제했거나 링크가 잘못됐어요</p>
-        <Link
-          href="/"
-          className="mt-6 flex h-[38px] items-center rounded-md bg-primary-50 px-4 text-label font-bold text-primary-dark"
-        >
+        <Link href="/" className={`mt-6 ${smallButtonClass}`}>
           홈으로
         </Link>
       </div>
