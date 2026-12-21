@@ -7,7 +7,7 @@ export function formatHome(home: HomeLocation | null) {
   return home.type === "address" ? home.address.roadAddress : `${stationLabel(home.station)} 근처`;
 }
 
-/** 못 먹는 음식 표시: "해산물, 날것·회, 오이". 없으면 "없어요" */
+/** 못 먹는 음식 표시: "해산물, 날것,회, 오이". 없으면 "없어요" */
 export function formatDislikes(profile: Pick<Profile, "dislikes" | "customDislike">) {
   const items = [
     ...profile.dislikes.filter((tag) => tag !== "없어요"),
