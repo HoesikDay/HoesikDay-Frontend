@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // next dev가 AGENTS.md를 만들지 않게 한다 (AI 안내는 CLAUDE.md 하나로 관리)
+  agentRules: false,
   cacheComponents: true,
   images: {
     // AVIF를 받을 수 있는 브라우저는 AVIF(WebP보다 약 20% 작다), 아니면 WebP
