@@ -220,7 +220,7 @@ function SettingsView({ room }: { room: Room }) {
           </div>
         </>
       )}
-      <p className="px-6 pt-4 pb-5 text-caption text-gray-500">
+      <p className="px-6 pt-1.5 pb-5 text-caption text-gray-500">
         바꾸면 멤버 모두에게 바로 반영돼요
       </p>
       <Divider />
