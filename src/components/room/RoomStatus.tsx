@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import trashIcon from "@/assets/images/icons/trash.png";
+import LoadError from "@/components/common/LoadError";
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
-import SmallButton, { smallButtonClass } from "@/components/common/SmallButton";
+import { smallButtonClass } from "@/components/common/SmallButton";
 
 import { useRoom } from "./roomStore";
 import { useRoomEvents } from "./roomSync";
@@ -25,13 +26,12 @@ export function RoomLoadError({ message, onRetry }: { message: string; onRetry: 
   return (
     <main className="min-h-dvh bg-white">
       <PageHeader onBack={() => router.back()} />
-      <div className="flex flex-col items-center px-6 pt-[42px] text-center" role="alert">
-        <h1 className="text-heading font-bold text-gray-800">회식을 불러오지 못했어요</h1>
-        <p className="mt-2.5 text-sub text-gray-500">{message}</p>
-        <SmallButton onClick={onRetry} className="mt-6">
-          다시 시도
-        </SmallButton>
-      </div>
+      <LoadError
+        title="회식을 불러오지 못했어요"
+        message={message}
+        onRetry={onRetry}
+        className="pt-[42px]"
+      />
     </main>
   );
 }
