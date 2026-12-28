@@ -1,0 +1,18 @@
+# Docker 이미지를 만들 때 넣지 않을 파일
+.git
+.github
+.claude
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# 주소는 --build-arg로만 넣는다 (.env.local이 배포용에 섞이지 않게)
+.env*
+
+Dockerfile
+.dockerignore
+*.md
