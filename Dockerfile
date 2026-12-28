@@ -28,6 +28,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 # 컨테이너 밖에서도 접속할 수 있게 모든 주소에서 받는다
 ENV HOSTNAME=0.0.0.0
+# 공유 카드의 이미지 주소는 페이지를 보여 줄 때도 읽어서 실행 단계에도 넣는다
+ARG SITE_URL=http://localhost:3000
+ENV SITE_URL=$SITE_URL
 # 최적화한 이미지를 .next/cache에 저장할 수 있게 실행 사용자(node)의 파일로 담는다
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 # standalone에는 아래 두 폴더가 자동으로 들어가지 않는다
