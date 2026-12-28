@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## 회식날 (HoesikDay) Frontend
 
-## Getting Started
+회식 날짜와 장소를 투표로 정하고, 확정되면 가는 길/막차/택시비까지 알려 주는 모바일 웹 "회식날"의 프론트엔드
 
-First, run the development server:
+
+### 주요 기능
+
+- **회식 만들기·초대**: 로그인 없이 회식을 만들고, 초대 링크로 참여
+- **날짜/장소 투표**: 후보를 올리고 투표하면 다른 멤버 화면에도 바로 반영
+- **동네 추천**: 회사 위치와 멤버들의 귀가 시간을 함께 따져 동네 추천
+- **가는 길**: 회사 → 식당, 식당 → 집 대중교통 경로 안내
+- **막차/택시비**: 회식이 끝나는 시각을 기준으로 안내
+- **알림**: 회식 소식을 웹 푸시로 알림
+
+
+### 기술 스택
+
+| 구분        | 사용 기술                         |
+| ----------- | --------------------------------- |
+| 프레임워크  | Next.js 16 (App Router), React 19 |
+| 언어        | TypeScript 5                      |
+| 스타일      | Tailwind CSS 4, Pretendard        |
+| 실시간·알림 | SSE, Web Push (서비스 워커)       |
+| 코드 품질   | ESLint, Prettier                  |
+
+### 시작하기
+
+Node.js 20.9 이상 필요합니다.
+
+**1. 저장소를 받고 패키지를 설치합니다.**
+
+```bash
+git clone https://github.com/HoesikDay/HoesikDay-Frontend.git
+cd HoesikDay-Frontend
+npm ci
+```
+
+**2. `.env.example`을 복사해 `.env.local`을 만듭니다.**
+
+```bash
+cp .env.example .env.local
+```
+
+**3. 개발 서버를 실행하고 http://localhost:3000 을 엽니다.**
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 환경 변수
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 변수                       | 설명                                         |
+| -------------------------- | -------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | 백엔드 주소 (기본값 `http://localhost:8080`) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+빌드할 때 코드에 들어가는 값이라 배포 주소를 바꾸면 다시 빌드해야 합니다. 프론트 주소는 백엔드의 `FRONTEND_ORIGIN`에도 넣어야 합니다.
 
-## Learn More
+### 명령어
 
-To learn more about Next.js, take a look at the following resources:
+| 명령어             | 설명                           |
+| ------------------ | ------------------------------ |
+| `npm run dev`      | 개발 서버 실행                 |
+| `npm run build`    | 배포용 빌드                    |
+| `npm run start`    | 빌드한 결과 실행               |
+| `npm run lint`     | 린트 검사                      |
+| `npm run format`   | Prettier로 전체 파일 포맷 맞춤 |
+| `npx tsc --noEmit` | 타입 검사                      |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 화면
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| 주소                      | 화면                            |
+| ------------------------- | ------------------------------- |
+| `/`                       | 홈 (내 회식 목록)               |
+| `/onboarding`             | 서비스 소개                     |
+| `/me`                     | 내 정보 수정                    |
+| `/meetings/new`           | 회식 만들기                     |
+| `/meetings/[id]`          | 회식방 (멤버·날짜·장소·확정 탭) |
+| `/meetings/[id]/area`     | 추천 동네의 가게 보기           |
+| `/meetings/[id]/route`    | 가는 길                         |
+| `/meetings/[id]/settings` | 회식 설정 (방장)                |
+| `/invite/[code]`          | 초대 미리보기                   |
+| `/invite/[code]/join`     | 참여 정보 입력                  |
 
-## Deploy on Vercel
+### 폴더 구조
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+public/            서비스 워커(sw.js), 앱 아이콘
+src/
+├─ app/            라우트, 전역 스타일(globals.css), 웹 앱 manifest
+├─ assets/         이미지
+├─ components/
+│  ├─ common/      공통 컴포넌트 (버튼, 시트, 토스트 등)
+│  └─ <화면>/      화면별 컴포넌트와 로직
+├─ hooks/          공통 hook (불러오기, 검색 등)
+├─ lib/            서버 API 호출, 토큰, 실시간 연결, 푸시
+└─ types/          공통 타입
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 구현 포인트
+
+- **실시간 반영**: 기본 `EventSource`는 인증 헤더를 보낼 수 없어 `fetch`로 SSE 스트림을 직접 읽습니다. 바뀐 부분만 다시 불러오고 연결이 끊기면 간격을 늘려 가며 다시 연결합니다. ([roomEvents.ts](src/lib/roomEvents.ts), [roomSync.ts](src/components/room/roomSync.ts))
+- **API 호출 한곳에서 처리**: 모든 REST 요청이 `api()`를 거치며 토큰, 시간 제한(10초), 오류 문구를 똑같이 처리합니다. ([api.ts](src/lib/api.ts))
+- **초성 검색 강조**: 역 이름을 "ㄱㄴ"처럼 초성으로 찾아도 결과에서 맞는 글자를 강조합니다. ([hangulSearch.ts](src/lib/hangulSearch.ts))
+- **카카오톡 링크 대응**: 카카오톡에서 링크를 열면 화면이 그려지기 전에 Safari(아이폰)나 Chrome(안드로이드)으로 넘깁니다. ([KakaoInAppEscape.tsx](src/components/common/KakaoInAppEscape.tsx))
