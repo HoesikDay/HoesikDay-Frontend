@@ -129,7 +129,7 @@ export function summaryLine(room: Room) {
   return parts.join(" · ");
 }
 
-/** 멤버 이름. 내 이름은 이 기기에 저장된 내 정보로 */
+/** 멤버 이름. 내 이름은 내 정보에 저장된 이름으로 */
 export const memberName = (room: Room, member: RoomMember, myName: string) =>
   member.id === room.myId ? myName : member.name;
 

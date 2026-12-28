@@ -40,7 +40,7 @@ export default function RejoinScreen({
     <StepLayout
       onBack={onBack}
       title={"지난번 정보로\n참여할까요?"}
-      description="이 기기에 저장된 내 정보예요"
+      description="지난번에 입력한 내 정보예요"
       cta={
         <>
           <CtaButton disabled={submitting} onClick={onJoin}>

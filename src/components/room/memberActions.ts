@@ -1,4 +1,3 @@
-import { saveProfile } from "@/components/profile/profileStorage";
 import { toMyInfoChanges, toProfile } from "@/lib/profileMapper";
 import {
   getRoomDetail,
@@ -58,8 +57,6 @@ export async function updateMyHomeOrDiet(
   if (Object.keys(changes).length === 0) return;
 
   const saved = toProfile(await updateMyInfo(changes));
-  // 다음 회식 참여 화면에서 미리 채울 수 있게 이 기기에 둔 사본도 맞춰 둔다
-  saveProfile(saved);
 
   // 회식 상세의 집에는 주소 키가 없어서, 방금 받은 내 정보 값으로 덮는다 (술은 이 회식 값 그대로)
   const withSaved = (next: Room): Room => ({

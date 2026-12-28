@@ -1,16 +1,13 @@
 import { toMyInfoChanges, toMyInfoRequest, toProfile } from "@/lib/profileMapper";
 import { getToken, setToken } from "@/lib/token";
 import { createUser, getMyInfo, updateMyInfo } from "@/lib/userApi";
-import type { Profile } from "@/types/profile";
-
-import { emptyProfile, loadProfile, saveProfile } from "./profileStorage";
+import { emptyProfile, type Profile } from "@/types/profile";
 
 /**
- * 저장된 내 정보. 한 번도 저장한 적이 없으면 null.
- * 토큰이 있으면 서버에서, 없으면(아직 사용자를 안 만듦) 이 기기에서 읽는다
+ * 서버에 저장된 내 정보. 토큰이 없으면(아직 사용자를 안 만듦) null
  */
 export async function fetchMyProfile(): Promise<Profile | null> {
-  return getToken() ? toProfile(await getMyInfo()) : loadProfile();
+  return getToken() ? toProfile(await getMyInfo()) : null;
 }
 
 /**
@@ -26,6 +23,4 @@ export async function storeMyProfile(before: Profile | null, profile: Profile) {
     const { token } = await createUser(toMyInfoRequest(profile));
     setToken(token);
   }
-  // 아직 서버와 연결하지 않은 화면(초대 참여, 회식방, 가는 길)이 읽도록 이 기기에도 남긴다
-  saveProfile(profile);
 }
