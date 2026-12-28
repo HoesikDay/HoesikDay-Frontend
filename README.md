@@ -54,13 +54,27 @@ npm run dev
 
 빌드할 때 코드에 들어가는 값이라 배포 주소를 바꾸면 다시 빌드해야 합니다. 프론트 주소는 백엔드의 `FRONTEND_ORIGIN`에도 넣어야 합니다.
 
+### Docker로 실행
+
+배포할 때와 같은 방식으로 빌드하고 실행합니다. 빌드한 결과를 확인할 때도 `npm run start` 대신 이 방법을 씁니다.
+
+```bash
+docker build -t hoesikday-frontend:local .
+docker run --rm -p 3000:3000 hoesikday-frontend:local
+```
+
+배포용은 빌드할 때 주소를 넣습니다. 백엔드가 프론트와 같은 주소면 `NEXT_PUBLIC_API_BASE_URL`은 빈 값으로 둡니다.
+
+```bash
+docker build -t hoesikday-frontend:prod --build-arg NEXT_PUBLIC_API_BASE_URL= --build-arg SITE_URL=https://배포주소 .
+```
+
 ### 명령어
 
 | 명령어             | 설명                           |
 | ------------------ | ------------------------------ |
 | `npm run dev`      | 개발 서버 실행                 |
 | `npm run build`    | 배포용 빌드                    |
-| `npm run start`    | 빌드한 결과 실행               |
 | `npm run lint`     | 린트 검사                      |
 | `npm run format`   | Prettier로 전체 파일 포맷 맞춤 |
 | `npx tsc --noEmit` | 타입 검사                      |

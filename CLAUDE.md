@@ -54,6 +54,7 @@ Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4. 백엔드는 �
 ## Git
 
 - 브랜치: `feat/#이슈`, `design/#이슈`, `refactor/#이슈`, `fix/#이슈`, `chore/#이슈` (기준 브랜치 `develop`)
+- `main`은 배포용이다. `develop`에서 PR로만 머지한다 (merge commit, squash 금지)
 - 커밋: `<type>: 한국어 설명` (`feat`·`design`·`refactor`·`fix`·`chore`), 기능 단위로 나눈다
 - PR: `.github/pull_request_template.md` 형식, 본문 끝에 `close #이슈`
 
