@@ -63,11 +63,11 @@ docker build -t hoesikday-frontend:local .
 docker run --rm -p 3000:3000 hoesikday-frontend:local
 ```
 
-배포용은 빌드할 때 주소를 넣습니다. 백엔드가 프론트와 같은 주소면 `NEXT_PUBLIC_API_BASE_URL`은 빈 값으로 둡니다.
+### 배포용 이미지
 
-```bash
-docker build -t hoesikday-frontend:prod --build-arg NEXT_PUBLIC_API_BASE_URL= --build-arg SITE_URL=https://배포주소 .
-```
+`main`에 머지하면 GitHub Actions가 배포 서버에 맞는 ARM 이미지를 만들어 `ghcr.io/hoesikday/frontend:<커밋 번호 7자리>`로 올립니다. ([image.yml](.github/workflows/image.yml))
+
+배포 주소는 저장소의 **Settings > Secrets and variables > Actions > Variables**에 등록한 `NEXT_PUBLIC_API_BASE_URL`, `SITE_URL`을 사용합니다. 주소를 바꾸면 Actions 탭에서 다시 실행해 이미지를 새로 만듭니다.
 
 ### 명령어
 
