@@ -10,11 +10,10 @@ import DrinkToggle from "@/components/profile/DrinkToggle";
 import HomeField, { StationNotice, type HomeTab } from "@/components/profile/HomeField";
 import NameField from "@/components/profile/NameField";
 import OfficeField from "@/components/profile/OfficeField";
-import { emptyProfile } from "@/components/profile/profileStorage";
 import { useUrlStep } from "@/hooks/useUrlStep";
 import { loadSession, removeSession, saveSession } from "@/lib/sessionStore";
 import type { Address } from "@/types/location";
-import type { Profile } from "@/types/profile";
+import { emptyProfile, type Profile } from "@/types/profile";
 
 import type { JoinMeeting } from "./joinMeeting";
 
@@ -51,7 +50,7 @@ export default function JoinSteps({
 }: {
   meeting: JoinMeeting;
   role: JoinRole;
-  /** 이 기기에 저장된 내 정보. 있으면 미리 채워 둔다 (예: 방장의 저장된 집 주소) */
+  /** 서버에 저장된 내 정보. 있으면 미리 채워 둔다 (예: 방장의 저장된 집 주소) */
   savedProfile: Profile | null;
   /** 첫 단계에서 뒤로 가면 갈 곳 */
   exitHref: string;

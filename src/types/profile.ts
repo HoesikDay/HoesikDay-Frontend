@@ -23,7 +23,7 @@ export const foodTags = [
 export type FoodTag = (typeof foodTags)[number];
 
 /**
- * 내 정보 (이 기기에 저장해 두고 다음 회식에도 쓴다).
+ * 내 정보 (서버에 저장해 두고 다음 회식에도 쓴다).
  * 회사는 회식마다 달라서(초대한 사람 회사가 기본) 여기 넣지 않는다
  */
 export interface Profile {
@@ -34,3 +34,12 @@ export interface Profile {
   customDislike: string;
   drinks: boolean;
 }
+
+/** 아직 아무것도 입력하지 않은 내 정보 */
+export const emptyProfile: Profile = {
+  name: "",
+  home: null,
+  dislikes: [],
+  customDislike: "",
+  drinks: true,
+};

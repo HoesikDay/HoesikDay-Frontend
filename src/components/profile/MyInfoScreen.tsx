@@ -6,12 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import Toast, { useToast } from "@/components/common/Toast";
 import { useLoad } from "@/hooks/useLoad";
 import { errorMessage } from "@/lib/api";
-import type { Profile } from "@/types/profile";
+import { emptyProfile, type Profile } from "@/types/profile";
 
 import EditProfileScreen from "./EditProfileScreen";
 import { fetchMyProfile, storeMyProfile } from "./myProfile";
 import NotificationToggle from "./NotificationToggle";
-import { emptyProfile } from "./profileStorage";
 import { ProfileError, ProfileLoading } from "./ProfileStatus";
 
 /**
