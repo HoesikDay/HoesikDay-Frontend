@@ -31,7 +31,7 @@ Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4. 백엔드는 �
 - 서버 응답 → 화면 모양 변환은 mapper(`room/roomMapper.ts`, `lib/profileMapper.ts`), 화면 계산은 `room/roomLogic.ts`에 둔다
 - 회식방 데이터는 `room/roomStore.ts`의 `useRoom` 하나를 여러 화면이 공유한다
 - 불러오기 + "다시 시도"는 `hooks/useLoad.ts`를 쓴다
-- 환경 변수는 `NEXT_PUBLIC_API_BASE_URL` 하나 (`.env.example` 참고)
+- 환경 변수는 `NEXT_PUBLIC_API_BASE_URL`(백엔드 주소), `SITE_URL`(프론트 주소, 링크 공유 카드용) 둘 (`.env.example` 참고)
 
 ## Conventions
 
