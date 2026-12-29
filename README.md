@@ -63,9 +63,12 @@ docker build -t hoesikday-frontend:local .
 docker run --rm -p 3000:3000 hoesikday-frontend:local
 ```
 
-### 배포용 이미지
+### 배포
 
-`main`에 머지하면 GitHub Actions가 배포 서버에 맞는 ARM 이미지를 만들어 `ghcr.io/hoesikday/frontend:<커밋 번호 7자리>`로 올립니다. ([image.yml](.github/workflows/image.yml))
+1. `develop` → `main` PR을 **Create a merge commit**으로 머지합니다. GitHub Actions의 "배포"가 서버에 맞는 ARM 이미지를 만들어 `ghcr.io/hoesikday/frontend:<커밋 번호 7자리>`로 올립니다. ([image.yml](.github/workflows/image.yml))
+2. Actions 탭에서 실행 중인 "배포"를 열고 **Review deployments > production > Approve and deploy**를 누릅니다. 승인하기 전에는 서버가 바뀌지 않습니다.
+
+승인하면 AWS SSM으로 서버에서 백엔드 저장소의 `scripts/deploy.sh`를 실행합니다. 새 버전이 정상으로 켜지지 않으면 이전 버전으로 되돌리고 실패로 표시합니다. 서버와 AWS 설정, 직접 되돌리는 방법은 백엔드 저장소의 [배포 문서](https://github.com/HoesikDay/HoesikDay-Backend/blob/main/docs/deployment.md)를 봅니다.
 
 배포 주소는 저장소의 **Settings > Secrets and variables > Actions > Variables**에 등록한 `NEXT_PUBLIC_API_BASE_URL`, `SITE_URL`을 사용합니다. 주소를 바꾸면 Actions 탭에서 다시 실행해 이미지를 새로 만듭니다.
 
