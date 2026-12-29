@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { markOnboardingSeen } from "./onboardingSeen";
 import SplashScreen from "./SplashScreen";
@@ -44,6 +44,13 @@ export default function Onboarding() {
     router.prefetch(HOME_PATH);
   }, [router]);
 
+  // Next는 다른 화면으로 가도 이 화면을 지우지 않고 숨겨 둔다 (cacheComponents).
+  // 그래서 "회식날 둘러보기"로 다시 열면 보던 장이 남는다 → 열 때 스크롤, 떠날 때 점 표시를 첫 장으로 되돌린다
+  useLayoutEffect(() => {
+    trackRef.current?.scrollTo({ left: 0, behavior: "instant" });
+    return () => setActiveIndex(0);
+  }, []);
+
   const goHome = useCallback(() => router.replace(HOME_PATH), [router]);
 
   // 다음(+1) / 이전(-1) 장으로 옆으로 미끄러지듯 이동. 마지막 장 다음은 홈
@@ -65,7 +72,8 @@ export default function Onboarding() {
   // 손가락으로 넘기거나 scrollTo로 움직이면 현재 장 번호를 갱신
   const handleScroll = () => {
     const track = trackRef.current;
-    if (!track) return;
+    // 화면이 숨겨지면 너비가 0이라 몇 번째 장인지 계산할 수 없다
+    if (!track || track.clientWidth === 0) return;
     const index = indexOf(track);
     if (index !== activeIndex) setActiveIndex(index);
   };
