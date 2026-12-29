@@ -3,13 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import trashIcon from "@/assets/images/icons/trash.png";
 import LoadError from "@/components/common/LoadError";
 import { LoadingScreen } from "@/components/common/LoadingCharacter";
 import PageHeader from "@/components/common/PageHeader";
 import { smallButtonClass } from "@/components/common/SmallButton";
+import { markOnboardingSeen } from "@/components/onboarding/onboardingSeen";
 
 import { useRoom } from "./roomStore";
 import { useRoomEvents } from "./roomSync";
@@ -76,6 +77,10 @@ export function RoomGate({
   const [state, retry] = useRoom(roomId);
   // 방을 보는 동안 다른 멤버가 바꾼 것을 실시간으로 받는다 (참여 중인 방일 때만)
   useRoomEvents(roomId, state.status === "ready");
+  // 링크·알림으로 회식방에 바로 들어온 멤버가 홈으로 가면 온보딩 대신 회식 목록이 나오게 한다
+  useEffect(() => {
+    if (state.status === "ready") markOnboardingSeen();
+  }, [state.status]);
   if (state.status === "notFound") return <RoomNotFound />;
   if (state.status === "error") return <RoomLoadError message={state.message} onRetry={retry} />;
   if (state.status === "loading") return <RoomLoading />;
