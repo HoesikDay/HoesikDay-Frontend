@@ -50,9 +50,7 @@ export default function DurationSheet({
                 <span className="text-label font-medium text-gray-500">
                   {endTimeLabel(startMinutes, option.value)}에 끝나요
                 </span>
-                {selected && (
-                  <Image src={checkIcon} alt="" draggable={false} className="ml-auto" />
-                )}
+                {selected && <Image src={checkIcon} alt="" draggable={false} className="ml-auto" />}
               </button>
             </li>
           );

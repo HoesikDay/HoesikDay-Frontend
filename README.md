@@ -63,6 +63,12 @@ docker build -t hoesikday-frontend:local .
 docker run --rm -p 3000:3000 hoesikday-frontend:local
 ```
 
+### CI
+
+`develop`이나 `main`으로 PR을 올리면 GitHub Actions가 타입 검사, 린트, 포맷, 빌드를 확인합니다. 하나라도 실패하면 PR에 실패로 표시됩니다. ([ci.yml](.github/workflows/ci.yml))
+
+포맷 때문에 실패하면 `npm run format`을 실행하고 다시 커밋합니다.
+
 ### 배포
 
 1. `develop` → `main` PR을 **Create a merge commit**으로 머지합니다. GitHub Actions의 "배포"가 서버에 맞는 ARM 이미지를 만들어 `ghcr.io/hoesikday/frontend:<커밋 번호 7자리>`로 올립니다. ([image.yml](.github/workflows/image.yml))

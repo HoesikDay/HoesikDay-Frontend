@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  # 머지된 결과 확인, PR이 재사용할 빌드 캐시 저장
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+# 같은 PR에 새 커밋이 올라오면 이전 실행 취소, develop은 머지마다 끝까지 실행
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 타입·린트·포맷·빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Dockerfile과 같은 Node 버전
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: 패키지 설치
+        id: install
+        run: npm ci
+
+      # next-env.d.ts는 git에 없어 타입 검사 전에 만들어야 함
+      - name: 타입 검사
+        run: npx next typegen && npx tsc --noEmit
+
+      # 타입 검사가 실패해도 나머지를 실행해 고칠 것을 한 번에 확인
+      - name: 린트
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      - name: 포맷 확인
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx prettier --check .
+
+      # 바뀌지 않은 부분은 지난 빌드 결과를 재사용
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
+      # 주소를 넣지 않으면 로컬 기본값으로 빌드. 배포용 이미지는 image.yml에서 따로 만듦
+      - name: 빌드
+        run: npm run build
